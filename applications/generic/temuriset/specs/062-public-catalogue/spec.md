@@ -8,11 +8,13 @@
 
 **Size**: M
 
-A visitor can browse the whole collection at `/cari` or `/en/search`. On the homepage, “Lihat katalog” / “View the catalogue” opens this public gallery for guests and investors. “Ruang investor” opens the signed-in investor workspace.
+A visitor can browse and search the whole public collection at `/cari` or `/en/search`. From the homepage, “Lihat semua katalog” / “View full catalogue” opens the unfiltered gallery for guests and investors, even when no innovation qualifies for the monthly selection. “Ruang investor” opens the signed-in investor workspace.
+
+The public catalogue shows its search field and all four fictional innovations. [Desktop preview](previews/public-catalogue-desktop.png) · [Phone preview](previews/public-catalogue-phone.png)
 
 ## Search and navigation
 
-Search a published innovation title or a creator the owner has credited publicly. Trim whitespace, accept accented names and treat punctuation literally. An empty search shows all eligible innovations. Keep the query and page in shareable links through refresh, language changes and a round trip to a product. A new search starts at page one. Offer a return to all innovations whenever a query is active. Distinguish an empty result from an unavailable search service.
+Place a labelled search field and submit action near the catalogue heading. Pressing Enter or submitting “Cari” / “Search” matches a case-insensitive substring of the published title or publicly credited creator or team name. Trim whitespace, accept accented names and treat punctuation literally. A blank query browses every eligible innovation, including products with no saves this month. List up to 12 per page by publication date descending, then stable ID ascending. Show a total only when the results fit on one page. Keep the query and page in shareable links through refresh, language changes and a round trip to a product. A new search starts at page one. Offer a return to all innovations whenever a query is active. Distinguish an empty result from an unavailable search service.
 
 ## Cards
 
@@ -22,7 +24,7 @@ Place the optional TKT badge over the photo or in a compact header when the phot
 
 ## Acceptance
 
-1. With 13 eligible innovations, a guest can reach the thirteenth, find it by its credited maker and return to the original search from its detail view.
+1. With 13 eligible innovations, a guest follows the homepage catalogue link, reaches the thirteenth item, and finds it by its credited maker even with zero saves this month. Changing language, visiting its detail and returning preserve the search term and page.
 2. With funding or maker credit withdrawn, a new read omits that information and the former name stops matching unless it also appears in the title.
 3. A guest requesting a bookmark can sign in and return to that card. A qualified investor can save in the active party and inspect available match aspects. A failed private read leaves the public gallery usable.
 

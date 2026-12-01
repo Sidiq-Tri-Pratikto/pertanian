@@ -1,4 +1,4 @@
-# 061 · Public homepage and innovation search
+# 061 · Public homepage and monthly stars
 
 **Status** Draft for implementation · **Languages** Indonesian and English
 
@@ -10,40 +10,41 @@
 
 Help a visitor find an innovation, understand what it does and what support it needs, and open its public page before creating an account. Independent makers, teams, businesses, communities and researchers can submit an early idea. Institutional affiliation and a Technology Readiness Level (TKT) assessment are optional.
 
-This feature defines homepage search, highlights and the shared innovation card. The [public catalogue specification](../062-public-catalogue/spec.md) covers browsing and filtering the full list. The [innovation detail](../063-public-innovation-detail/spec.md) and [registration](../065-registration/spec.md) specifications cover the next step after a visitor opens a product or decides to join. [Product requirements](../../../../../docs/generic/temuriset/01_PRD_TemuRiset_Generic_EN.md) · [Implementation plan](plan.md)
+The homepage features the current month’s most-saved innovations and links to the full catalogue. The [public catalogue specification](../062-public-catalogue/spec.md) covers searching by innovation title or public creator name. The [innovation detail](../063-public-innovation-detail/spec.md) and [registration](../065-registration/spec.md) specifications cover the next step after a visitor opens a product or decides to join. [Product requirements](../../../../../docs/generic/temuriset/01_PRD_TemuRiset_Generic_EN.md) · [Implementation plan](plan.md)
+
+The homepage shows three fictional innovations ranked by qualifying saves. [Desktop preview](previews/monthly-homepage-desktop.png) · [Phone preview](previews/monthly-homepage-phone.png)
 
 ## Entry points and layout
 
 | Visitor | Homepage experience |
 | --- | --- |
 | Guest | Show the public homepage at `/` and `/en`. The header offers language switching and sign-in. The maker prompt links to the existing registration journey and then to the innovation workspace. |
-| Signed-in investor or partner | Keep public search and the highlights. The catalogue link opens the same public catalogue for every visitor. The workspace link opens investor discovery. Offer bookmarking in the active party and private match information when the investor qualifies. |
+| Signed-in investor or partner | Show the same monthly selection and public catalogue link as for guests. The workspace link opens investor discovery. Offer bookmarking in the active party and private match information when the investor qualifies. |
 | Signed-in inventor | Opening the homepage leads to the existing inventor workspace. A shared public search or product URL remains directly readable. |
 
-Use the existing TemuRiset teal and slate palette, logo, typography and focus styles. On desktop, place the heading and search together on the left, with a compact maker prompt and submission action on the right. On phones, place search directly after the heading, followed by the secondary action. In investor mode, the secondary area introduces fit and links to the highlights. Keep the email subscription link in the footer.
+Use the existing TemuRiset teal and slate palette, logo, typography and focus styles. Place the catalogue link below the main heading. Set the compact maker prompt and submission action beside it on desktop and below it on phones. In investor mode, the secondary area introduces fit and links to the monthly selection. Keep the email subscription link in the footer.
 
 | Interface copy | Indonesian | English |
 | --- | --- | --- |
 | Homepage heading | Temukan inovasi yang ingin Anda dukung | Find an innovation you want to support |
-| Search prompt | Cari inovasi atau nama pembuat | Search innovations or creators |
-| Search action | Cari | Search |
+| Catalogue action | Lihat semua katalog | View full catalogue |
 | Maker action | Ajukan inovasi | Submit an innovation |
-| Eligible trend / additional picks / fallback | Sedang ramai / Jelajahi juga / Sorotan inovasi | Trending now / More to explore / Innovation spotlight |
+| Monthly selection heading | Stars of the month | Stars of the month |
 | Public detail / investor fit | Lihat inovasi / Lihat kecocokan | View innovation / View match |
 
-## Public search and highlights
+## Monthly selection and catalogue access
 
-- **FR-01 · Search.** Pressing Enter or the search button opens `/cari` or `/en/search`. Search the full eligible catalogue by a case-insensitive, literal substring of the current published title or publicly credited creator name. Trim the query, support team credits and accented names, and preserve punctuation. An empty query browses the catalogue. A guest choosing “View the catalogue” opens this public list.
-- **FR-02 · Results.** Show up to 12 entries per page, newest publication first with an ID tie-breaker. Keep the query and page in the URL through navigation, refresh, sharing and language switching. A new search starts at page one. Render the shared innovation card on every result, including items outside the homepage highlights. Give a total only when the result set fits on one page.
-- **FR-03 · Visibility.** Both discovery surfaces require a current published version, owner-enabled public page and eligibility under moderation. Exclude drafts, archived or suspended innovations and pages shared only through investor alerts. Re-evaluate publication and disclosure on each read. A withdrawn credit disappears from the result card and from name matching on the next read.
-- **FR-04 · Highlights.** Show at most three innovations. A trend requires current saves within the last 14 days from at least five distinct independent, active, email-verified partners. Count each saver and represented party at most once. Exclude demo accounts, self-saves and members of the managing organization. Rank qualifying entries by recent independent partner count, then publication date and ID.
-- **FR-05 · Grouping.** Put qualifying entries under “Trending now”. Fill remaining places by recency under “More to explore”. When none qualifies, use “Innovation spotlight”. Render only populated groups. Use a three-card row when space permits and stack groups on phones.
+- **FR-01 · Catalogue entry.** On both homepage routes, the primary catalogue link opens an unfiltered catalogue in the current language. Search by title or public creator name lives at `/cari` and `/en/search` and works without a session.
+- **FR-02 · Section.** Use one section headed exactly “Stars of the month” in both locales. A short localized line explains that investor saves this month determine the selection. Render one ranked list in a row on a wide desktop and in the same order down the phone screen.
+- **FR-03 · Visibility.** Monthly candidates need a current published version, an owner-enabled public page and eligibility under moderation. A product published in an earlier month can qualify. Re-evaluate publication and disclosure on every read. Withdrawing a page removes it from both the monthly selection and catalogue.
+- **FR-04 · Ranking.** Count current saves created from midnight on the first day of the month in Asia/Jakarta through the time of the request. Each independent, active, email-verified investor and each represented party count at most once per innovation. Exclude demo accounts, self-saves and members of the managing organization. Rank innovations with at least one qualifying save by count descending, then most recent publication, then stable innovation ID ascending. Show the first three.
+- **FR-05 · Short lists.** One or two qualifying products produce one or two cards. When none qualifies, keep the section heading, explain that the month has no selection yet and keep the catalogue accessible. Public products with zero qualifying saves are available in the catalogue.
 
 ## Homepage card
 
 | Reading order | Content and interaction |
 | --- | --- |
-| 1. Product | Use the owner-selected product photo with its supplied alternative text. The cover carries the sector on the left and an optional, compact TKT badge on the right. Tapping the badge or using the keyboard reveals the inventor-declared readiness level and its meaning. With no photo, the same badges sit in a compact header. A card without a photo uses a compact heading area. Show the title followed by a benefit-oriented summary capped at three visible lines. |
+| 1. Product | Use the owner-selected product photo with its supplied alternative text. The cover carries the sector on the left and an optional, compact TKT badge on the right. Tapping the badge or using the keyboard reveals the inventor-declared readiness level and its meaning. With no photo, the same badges sit in a compact header. Show the title followed by a benefit-oriented summary capped at three visible lines. |
 | 2. People | Show the published creator or team name directly, then the institution if supplied. Each is optional. The visible name needs no “By” prefix. The portfolio track record appears here when eligible. |
 | 3. Funding | Use an accent strip for “Funding needed”. Display the owner-disclosed amount or range, currency and recurring basis directly on the card. A current published version must have a deliberately selected, eligible project funding request. Show “Not disclosed” when this condition fails. |
 | 4. Public activity | Use one horizontal strip with three equal cells. Each shows an icon and count above a one-word label. The bookmark is **Disimpan / Saved**, the chat bubble is **Diskusi / In talks**, and the handshake is **Pendukung / Backers**. Keep all three in place on narrow screens. A known zero reads **0**. Withheld or unavailable counts use **—** with a single explanatory line for the list. Provide a specific accessible description for each value. The metrics are informational. The bookmark action stays in the footer. |
@@ -63,7 +64,7 @@ The local preview uses **A**. Its labels stay with the numbers when a visitor sc
 
 | Signal | Counting and disclosure rule |
 | --- | --- |
-| **FR-06 · Saved by people** | Count distinct active, verified accounts with a current save across personal and organization contexts. Exclude demo and unattributed saves. This all-time current count can differ from recent independent partner activity. Saver identities stay private. |
+| **FR-06 · Saved by people** | Count distinct active, verified accounts with a current save across personal and organization contexts. Exclude demo and unattributed saves. This all-time current count can differ from the independent investor saves that determine the monthly ranking. Saver identities stay private. |
 | **FR-07 · In talks** | When the owner enables it, count distinct investors with an approved pitch for this innovation and a live scheduling proposal or confirmed upcoming meeting. An investor with multiple qualifying slots counts once. Show 0 for a disclosed zero and a dash for a withheld count. |
 | **FR-08 · Backers** | Count distinct investors already supporting this innovation through a started, jointly confirmed, publicly disclosable equity agreement or qualifying funded project. A project needs evidence of funding on both sides and a positive disclosed amount. Count each investor once and show an explicit zero when no public backer qualifies. |
 | **FR-09 · Portfolio partnerships** | Count each started project, license or equity agreement once for the actual managing party on the innovation side when independent signers on both sides confirmed the same version and its effective public disclosure. Honor disputes and restrictions. A shared display name, popularity or number of saves supplies no evidence. |
@@ -79,16 +80,16 @@ Show a positive portfolio count as a static handshake and label, for example “
 ## Accessibility and failure states
 
 - **FR-13.** Support touch and keyboard throughout. Provide a minimum 44 × 44 CSS pixel bookmark target. Distinguish bookmark states by shape and an accessible pressed state. Keep focus visible on both footer actions. Mark author-written text with its content language.
-- **FR-14.** Flipping one card moves focus to the reverse heading and makes the hidden face inert. “Back to innovation” and Escape restore focus to the originating action. Respect reduced motion. Funding, search and unscored cards remain readable at 320 CSS pixels and at 200% text size.
-- **FR-15.** Show different states for an empty catalogue, an unmatched query and a service failure. Preserve the query for correction or retry. Keep search and the main entry actions available when highlights cannot load. A private match or saved-state failure keeps the public information usable.
+- **FR-14.** Flipping one card moves focus to the reverse heading and makes the hidden face inert. “Back to innovation” and Escape restore focus to the originating action. Respect reduced motion. The catalogue action, funding and unscored cards remain readable at 320 CSS pixels and at 200% text size.
+- **FR-15.** Distinguish a month with no qualifying saves from a service failure. Keep the catalogue and maker actions available in both cases. A private match or saved-state failure keeps the public information usable.
 
 ## Acceptance scenarios
 
 | ID | Demonstrable outcome |
 | --- | --- |
-| AC-01 | In a fresh guest session, find a fourth eligible innovation outside the three highlights by title and then by creator. Open its public detail. Withdraw the page and repeat both searches to verify its removal. |
-| AC-02 | With 13 matching public entries, navigate to the second page, switch language, open a detail and return. The query and page survive. A revised query starts on page one. |
-| AC-03 | Given three eligible public products, one with four qualifying independent savers remains in the ordinary highlights. A fifth recent qualifying save makes it trend. A repeat saver, the owner's organization and demo activity do not satisfy the threshold. Removing the fifth save removes the trend on the next read. |
+| AC-01 | From either localized homepage a guest can reach the catalogue with one action and search there by title or creator, including products outside the three monthly stars. The homepage exposes a catalogue link and the catalogue exposes the search field. |
+| AC-02 | One and two qualifying products yield lists of the corresponding size. With no qualifying saves, the monthly empty state appears. The catalogue still lists every eligible public product, and a service error has its own message. |
+| AC-03 | With four public products receiving 4, 3, 2 and 1 qualifying saves this month, show the first three under the single heading. Test a tie, a repeated saver, a represented party, an older publication and a withdrawn save. A save at Jakarta midnight on the first day counts for the new month. A save one second earlier belongs to the previous month. |
 | AC-04 | Open public detail with no session. Use the neighboring bookmark, sign in, return to that card, save and reload. The icon is filled and the count increases once. Remove the save and verify both values revert. The count next to the statistic responds to the separate bookmark control. |
 | AC-05 | Show a product with three investors in talks, two backers and two published portfolio agreements. A second product managed by the same party can show the same portfolio count with a different backer count and creator. Revoking disclosure updates the affected signal. |
 | AC-06 | A guest receives no fit data. An eligible investor can open one card, compare the overall result and all eight aspects with the same mandate on the matching screen, and press Escape to return. Switching acting party prevents reuse of the previous party's result. |
