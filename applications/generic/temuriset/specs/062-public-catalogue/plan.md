@@ -1,0 +1,14 @@
+# Implementation plan · Public innovation catalogue
+
+**Scope** · [Page specification](spec.md) · [Binding architecture](../../docs/roadmap/architecture.md)
+
+## Delivery sequence
+
+1. Serve the localized routes with a GET search form. Normalize `q` and positive `page` in a shared route helper. Include only those parameters in detail links. Use the localized catalogue URL and card anchor as the validated sign-in return.
+2. Implement `GET /api/v1/teasers/inventions/search` against current, public-page-enabled publications permitted by moderation. Filter title and consented credit before pagination. Order by published timestamp and stable ID, fetch 12 plus one for the next-page link and batch the projected public activity by the resulting IDs. Reuse the existing relationship and save definitions.
+3. Share the homepage card and its actions. Restrict catalogue funding to the current eligible request with owner consent for public pages. For an eligible investor only, batch saved state and available match projections for the displayed IDs and active party. Keep missing scores unknown. Route repeated save and remove requests through the existing idempotent bookmark operations.
+4. Keep the optional TKT badge on the image or its compact header fallback. Render three equal, static metric cells with localized labels and accessible names for known counts and undisclosed values. Use a three-column gallery on a wide desktop and a single readable column on a narrow phone. Support missing photos, keyboard bookmarks, match face/back focus, Escape and TKT explanations at 320 px and 200% text.
+
+## Evidence
+
+Extend public-search API coverage for a fourth record beyond homepage highlights, page two, consent withdrawal, literal punctuation, revoked funding and aggregate boundaries. Exercise both locales in page tests, including empty and failed responses, anchors, real match availability and a failing private overlay. Capture separate desktop and phone previews using a catalogue with more items than the homepage.
