@@ -18,14 +18,17 @@ Place a labelled search field and submit action near the catalogue heading. Pres
 
 ## Cards
 
-Use the same card as the homepage. Lead with a real product image when available, title, summary of at most three visible lines and public credit. Show institution and portfolio collaboration count only when supported by public records. The count is plain text. Respect the separate public funding choice and keep the original currency and basis. Show an accessible bookmark icon beside “Lihat inovasi” / “View innovation”.
+Use the same card as the homepage. Lead with a 16:9 cover, a title, a summary of at most three visible lines and the public credit. A published photo uses its supplied alt text. If the photo is absent or fails to load, the same space shows generic artwork in the brand palette and the label “Ilustrasi” / “Illustration”. Only fallback covers carry this label. Show institution and portfolio collaboration count only when supported by public records. The count is plain text. Respect the separate public funding choice and keep the original currency and basis. Show an accessible bookmark icon beside “Lihat inovasi” / “View innovation”.
 
-Place the optional TKT badge over the photo or in a compact header when the photo is absent. Use one horizontal strip with three equal cells in the same order on every card. The bookmark labels verified saves (“Disimpan”), the chat bubble labels discussions (“Diskusi”) and the handshake labels current supporting investors (“Pendukung”). Each cell shows its count. An em dash (—) marks undisclosed activity and has a localized accessible explanation. A measured zero appears as 0. The three statistics are static. Only eligible signed-in investors can flip a card to inspect available match aspects.
+Keep the sector and optional TKT in the same position over either cover. Use one horizontal strip with three equal cells in the same order on every card. The bookmark labels verified saves (“Disimpan”), the chat bubble labels discussions (“Diskusi”) and the handshake labels current supporting investors (“Pendukung”). Each cell shows its count. An em dash (—) marks undisclosed activity and has a localized accessible explanation. A measured zero appears as 0. The three statistics are static. Only eligible signed-in investors can flip a card to inspect available match aspects.
+
+TetesTepat illustrates the shared cover when a listing has no published photo. [Desktop card](previews/default-cover-desktop.png) · [Phone card](previews/default-cover-phone.png)
 
 ## Acceptance
 
 1. With 13 eligible innovations, a guest follows the homepage catalogue link, reaches the thirteenth item, and finds it by its credited maker even with zero saves this month. Changing language, visiting its detail and returning preserve the search term and page.
 2. With funding or maker credit withdrawn, a new read omits that information and the former name stops matching unless it also appears in the title.
 3. A guest requesting a bookmark can sign in and return to that card. A qualified investor can save in the active party and inspect available match aspects. A failed private read leaves the public gallery usable.
+4. Compare a photo card with a missing-image card such as TetesTepat and a card whose photo request fails. The grid keeps a consistent cover height, each fallback shows the localized label, and the products remain searchable and openable.
 
 [Product requirements](../../../../../docs/generic/temuriset/01_PRD_TemuRiset_Generic_EN.md) · [Implementation plan](plan.md)
