@@ -10,6 +10,8 @@
 
 An independent inventor or an individual investor can create a TemuRiset account at `/start` or `/en/start`. Ask for exactly four fields in this order. Present name, email address, password and persona. Label the choices “Inovator” and “Investor” in Indonesian, and “Inventor” and “Investor” in English.
 
+The registration screen keeps the form focused on the four fields and persona choice. [Desktop preview](previews/registration-desktop.png) · [Phone preview](previews/registration-phone.png)
+
 ## Form and handoff
 
 The name is a display name and may be shared by different people. Email is the only unique registration field. Show the password length requirement, allow pasting and support password managers. Place the primary account creation action after persona choice. Offer a separate link for people who already have an account.

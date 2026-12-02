@@ -10,6 +10,8 @@
 
 A person who has requested signup verification or email-code sign-in arrives at `/start/kode` or `/en/start/code`. Show the address used, a labelled edit-email control and a single six-digit code field. The address and code stay out of the URL.
 
+The verification screen focuses on the six-digit code, expiry notice and resend or edit-email controls. [Desktop preview](previews/email-verification-desktop.png) · [Phone preview](previews/email-verification-phone.png)
+
 ## Success and recovery
 
 Accept keyboard entry, paste and mobile one-time-code autofill, including codes beginning with zero. Show the code’s ten-minute validity. Keep the visitor on this page for a wrong or expired code, with an actionable explanation and resend as appropriate. Respect the server’s retry interval. An acknowledgement that a new code was sent should disappear if a later attempt fails.

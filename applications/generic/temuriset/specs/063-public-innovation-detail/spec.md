@@ -10,6 +10,8 @@
 
 Someone following a shared link to `/temuan/{id}` or `/en/inventions/{id}` can learn what the product does, who made it and what its maker has shared. Use the existing teal and slate palette, a real product photo when supplied and a readable single-column sequence on phones.
 
+The public innovation detail shows the summary, timeline, investor access panel and single-innovation email follow form. [Desktop preview](previews/innovation-detail-desktop.png) · [Phone preview](previews/innovation-detail-phone.png) · [Sample email desktop](previews/follow-email-sample-desktop.png) · [Sample email phone](previews/follow-email-sample-phone.png)
+
 ## Public story
 
 Lead with the innovation title and summary. Display the credited maker, institution, field-test note, TKT and funding according to their respective disclosure settings. Keep funding scope, currency, basis and period together. Mark the language of owner-authored text when it differs from the interface. A visitor arriving from search can return to the same query and page.

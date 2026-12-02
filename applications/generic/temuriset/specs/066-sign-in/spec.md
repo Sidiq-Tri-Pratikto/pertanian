@@ -10,6 +10,8 @@
 
 Returning users choose “Masuk” / “Sign in” from the public navigation or a gated action. The default sign-in routes are `/start?masuk=1` and `/en/start?masuk=1`. Present email and password, one primary action and a visible alternative to request an email code.
 
+The sign-in screen offers password entry alongside an email-code alternative and registration link. [Desktop preview](previews/sign-in-desktop.png) · [Phone preview](previews/sign-in-phone.png)
+
 ## Credentials and destination
 
 Password sign-in is available to an active, verified account with a password. Use one credential-error message for an unknown address, a wrong password, an unverified account or an account using email codes only. Preserve the email after failure. Surface rate limiting and temporary service errors with a recovery action.
