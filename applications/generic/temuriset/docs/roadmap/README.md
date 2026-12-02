@@ -37,7 +37,7 @@ Never run `speckit-specify` on a seeded spec. `setup-plan.sh` keeps an existing 
 | M12 Gated adapters | 042–045 | Email, calendar, AI summary and hybrid retrieval, each behind its entry condition | R2 / L |
 | Revamp 1 | 046–054 | Investor digest, visual system, finder, decision path, bilingual, public page, updates, follow, English app | R2 |
 | Revamp 2: demo feedback | 055–060 | TKT, match breakdown, recommendations, investor finder by product, investor email; two parallel tracks, see [revamp-2-demo-feedback.md](revamp-2-demo-feedback.md) | R2 |
-| Public journey redesign | 061–067 | Public homepage, catalogue, innovation detail, subscription and account entry | R2 |
+| Public journey redesign | 061–068 | Public homepage, catalogue, guest and investor innovation detail, subscription guidance, account entry, and innovator profile | R2 |
 
 R1 is complete when the five journeys work with permissioned or visibly synthetic data, every R1 acceptance scenario has recorded evidence, the three compositions pass, and restore and migration are exercised (PRD section 24). A milestone outcome is never claimed from a front-end simulation.
 
@@ -49,11 +49,12 @@ Each page has its own specifications, implementation sequence and acceptance sce
 | --- | --- | --- |
 | Homepage | `/` and `/en` | [061 specification](../../specs/061-public-homepage/spec.md) · [Plan](../../specs/061-public-homepage/plan.md) |
 | Public innovation catalogue | `/cari` and `/en/search` | [062 specification](../../specs/062-public-catalogue/spec.md) · [Plan](../../specs/062-public-catalogue/plan.md) |
-| Public innovation detail | `/temuan/{id}` and `/en/inventions/{id}` | [063 specification](../../specs/063-public-innovation-detail/spec.md) · [Plan](../../specs/063-public-innovation-detail/plan.md) |
+| Public and investor innovation detail | `/temuan/{id}`, `/en/inventions/{id}`, `/inventions/{id}` | [063 specification](../../specs/063-public-innovation-detail/spec.md) · [Plan](../../specs/063-public-innovation-detail/plan.md) |
 | Email updates guidance | `/langganan` and `/en/subscribe` | [064 specification](../../specs/064-email-subscription/spec.md) · [Plan](../../specs/064-email-subscription/plan.md) |
 | Registration | `/start` and `/en/start` | [065 specification](../../specs/065-registration/spec.md) · [Plan](../../specs/065-registration/plan.md) |
 | Sign-in with a password or email code | `/start?masuk=1` and `/en/start?masuk=1` | [066 specification](../../specs/066-sign-in/spec.md) · [Plan](../../specs/066-sign-in/plan.md) |
 | Verify an email code | `/start/kode` and `/en/start/code` | [067 specification](../../specs/067-email-verification/spec.md) · [Plan](../../specs/067-email-verification/plan.md) |
+| Public innovator profile | `/profiles/{partyId}` and `/en/profiles/{partyId}` | [068 specification](../../specs/068-public-innovator-profile/spec.md) · [Plan](../../specs/068-public-innovator-profile/plan.md) |
 
 ## Dependency graph
 
