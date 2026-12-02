@@ -1,12 +1,19 @@
 """Matching: run an owned source against active opportunities, and read a stored run."""
 
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Request, status
+from fastapi import APIRouter, Query, Request, Response, status
 
 from app.core.database import SessionDep
 from app.core.security import PrincipalDep
-from app.matching.model.schema import FitItem, MatchRequest, MatchResultResponse, MatchRunResponse
+from app.matching.model.schema import (
+    FitItem,
+    HomepageMatchResponse,
+    MatchRequest,
+    MatchResultResponse,
+    MatchRunResponse,
+)
 from app.matching.service.fit import FitService
 from app.matching.service.service import MatchingService
 from app.platform.model.schema import OperationResult
@@ -77,6 +84,30 @@ async def preview_invention_fit(
         list[MatchResultResponse]: One preview result per active mandate; nothing is stored.
     """
     return await MatchingService(session).invention_fit(principal, invention_id, acting_party_id)
+
+
+@router.get("/homepage/matches", summary="Read my overall and per-aspect fit for public innovation cards")
+async def homepage_matches(
+    response: Response,
+    principal: PrincipalDep,
+    session: SessionDep,
+    acting_party_id: UUID | None = None,
+    invention_id: Annotated[list[UUID] | None, Query(max_length=12)] = None,
+) -> list[HomepageMatchResponse]:
+    """Return the signed-in verified investor's own best eligible match and its aspect scores.
+
+    Args:
+        response (Response): The outgoing response, never shared or cached.
+        principal (PrincipalDep): Who is signed in and which party they act as.
+        session (SessionDep): Database session.
+        acting_party_id (UUID | None): Expected context for the private read.
+        invention_id (list[UUID] | None): IDs on one public catalogue page. Omit for homepage highlights.
+
+    Returns:
+        list[HomepageMatchResponse]: The overall percentage and aspect scores from one eligible mandate, if known.
+    """
+    response.headers["Cache-Control"] = "private, no-store"
+    return await MatchingService(session).homepage_matches(principal, acting_party_id, invention_id)
 
 
 @router.get("/fit", summary="Score my published products against active mandates")

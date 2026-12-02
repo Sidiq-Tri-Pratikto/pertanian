@@ -2,11 +2,12 @@
 
 from uuid import UUID
 
+from sqlalchemy import Select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import codes
 from app.core.errors.base import AppError
-from app.moderation.repository.sqlalchemy.repository import SqlAlchemyModerationRepository
+from app.moderation.repository.sqlalchemy.repository import SqlAlchemyModerationRepository, active_suspension_ids
 
 
 class ListingSuspendedError(AppError):
@@ -24,6 +25,18 @@ async def require_unsuspended(session: AsyncSession, subject_type: str, subject_
     """Guard new actions while preserving access to ongoing work."""
     if await is_suspended(session, subject_type, subject_id):
         raise ListingSuspendedError()
+
+
+def suspended_listing_ids(subject_type: str) -> Select[tuple[UUID]]:
+    """Return a subquery for filtering active suspensions in a public listing.
+
+    Args:
+        subject_type (str): The listing type.
+
+    Returns:
+        Select[tuple[UUID]]: The IDs of suspended listings.
+    """
+    return active_suspension_ids(subject_type)
 
 
 async def suspended_listings(session: AsyncSession, subject_type: str, ids: list[UUID]) -> set[UUID]:

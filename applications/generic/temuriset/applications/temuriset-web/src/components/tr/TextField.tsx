@@ -15,12 +15,13 @@ type TextFieldProps = {
   type?: 'text' | 'email' | 'decimal' | 'date' | 'datetime-local';
   id?: string;
   name?: string;
+  maxLength?: number;
   autoComplete?: string;
   inputMode?: 'numeric' | 'text';
 };
 
 /** Port of TR.TextField: a labelled input that keeps its value on error. Decimal stays text, so empty never becomes 0. */
-export function TextField({ label, value, onChange, hint, required, error, errorCode, type = 'text', id, name, autoComplete, inputMode }: TextFieldProps) {
+export function TextField({ label, value, onChange, hint, required, error, errorCode, type = 'text', id, name, maxLength, autoComplete, inputMode }: TextFieldProps) {
   const auto = useId();
   const ids = fieldIds(id ?? auto, hint, error);
   const decimal = type === 'decimal';
@@ -29,6 +30,7 @@ export function TextField({ label, value, onChange, hint, required, error, error
       <input
         id={ids.id}
         name={name}
+        maxLength={maxLength}
         value={value}
         className="tr-input"
         type={decimal ? 'text' : type}

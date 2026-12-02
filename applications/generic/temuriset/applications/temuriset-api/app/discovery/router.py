@@ -3,7 +3,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Query, Response, status
 from pydantic import BaseModel
 
 from app.core.database import SessionDep
@@ -86,17 +86,29 @@ async def discover(  # noqa: PLR0913 - one argument per filter
 
 
 @router.get("/saved-items", summary="List my saved items")
-async def list_saved(principal: PrincipalDep, session: SessionDep) -> list[MarkedItem]:
-    """List what the acting party saved.
+async def list_saved(
+    principal: PrincipalDep,
+    session: SessionDep,
+    response: Response,
+    invention_id: Annotated[list[UUID] | None, Query(max_length=50)] = None,
+    acting_party_id: UUID | None = None,
+) -> list[MarkedItem]:
+    """List the active party's saved subjects, optionally checking only the requested invention IDs.
 
     Args:
         principal (PrincipalDep): Who is signed in.
         session (SessionDep): Database session.
+        response (Response): Marks private saved state uncacheable.
+        invention_id (list[UUID] | None): Limit results to these invention IDs when supplied.
+        acting_party_id (UUID | None): Expected active party for a context-sensitive read.
 
     Returns:
         list[MarkedItem]: Saved subjects.
     """
-    return await DiscoveryService(session).list_marked(principal, SAVED)
+    response.headers["Cache-Control"] = "private, no-store"
+    return await DiscoveryService(session).list_marked(
+        principal, SAVED, invention_ids=invention_id, expected_party_id=acting_party_id
+    )
 
 
 @router.put("/saved-items/{subject_type}/{subject_id}", summary="Save an item")

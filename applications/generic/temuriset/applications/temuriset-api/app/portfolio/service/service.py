@@ -26,12 +26,16 @@ from app.portfolio.model.schema import (
     InventionSummaryResponse,
     InventionVersionResponse,
     InvestorDigestRequest,
+    PublicCardListing,
     PublicClaimResponse,
     PublicFactResponse,
+    PublicInventionCard,
     PublicInventionResponse,
+    PublicMatchPublication,
     PublicPageRequest,
     PublicPageResponse,
     PublicPhotoResponse,
+    PublicProjectFunding,
     PublishResponse,
     VersionedActionRequest,
 )
@@ -131,8 +135,9 @@ class PortfolioService:
 
     async def _public_page(self, invention: InventionRecord) -> PublicPageResponse:
         page = await _page_record(self.session, invention.id)
+        choices = await self.repository.funding_choices(invention)
         if page is None:
-            return PublicPageResponse()
+            return PublicPageResponse(funding_choices=choices)
         photo = None
         if page.photo_version_id is not None:
             found = await document_version_number(self.session, page.photo_version_id)
@@ -145,9 +150,16 @@ class PortfolioService:
                     height=page.photo_height or 0,
                     orientation=page.photo_orientation or 1,
                 )
+        selected = next((item.budget_id for item in choices if item.budget_id == page.funding_budget_id), None)
         return PublicPageResponse(
             enabled=page.enabled,
             field_test=page.field_test,
+            show_pitching_activity=page.show_pitching_activity,
+            funding_choices=choices,
+            funding_budget_id=selected,
+            show_funding_on_public_pages=bool(page.enabled and selected and page.show_funding_on_public_pages),
+            creator_name=page.creator_name,
+            institution_name=page.institution_name,
             photo=photo,
             content_locale=page.content_locale,  # type: ignore[arg-type]
         )
@@ -187,6 +199,21 @@ class PortfolioService:
         if page is None:
             page = InventionPublicPageRecord(invention_id=invention.id, enabled=False, content_locale="id")
             self.session.add(page)
+        if not request.enabled or "show_pitching_activity" in request.model_fields_set:
+            page.show_pitching_activity = request.enabled and request.show_pitching_activity
+        previous_budget = page.funding_budget_id
+        if not request.enabled:
+            page.funding_budget_id = None
+        elif "funding_budget_id" in request.model_fields_set:
+            if request.funding_budget_id is not None:
+                choices = await self.repository.funding_choices(invention)
+                if all(item.budget_id != request.funding_budget_id for item in choices):
+                    raise NotFoundError()
+            page.funding_budget_id = request.funding_budget_id
+        if not page.funding_budget_id:
+            page.show_funding_on_public_pages = False
+        elif previous_budget != page.funding_budget_id or "show_funding_on_public_pages" in request.model_fields_set:
+            page.show_funding_on_public_pages = request.show_funding_on_public_pages
         if request.photo is None:
             page.photo_version_id = None
             page.photo_width = page.photo_height = page.photo_orientation = None
@@ -201,6 +228,10 @@ class PortfolioService:
             page.enabled_at = clock.now()
         page.enabled = request.enabled
         page.field_test = (request.field_test or "").strip() or None
+        if not request.enabled or "creator_name" in request.model_fields_set:
+            page.creator_name = (request.creator_name or None) if request.enabled else None
+        if not request.enabled or "institution_name" in request.model_fields_set:
+            page.institution_name = (request.institution_name or None) if request.enabled else None
         page.photo_alt = alt or None
         page.content_locale = request.content_locale
         invention.version += 1
@@ -436,6 +467,24 @@ class PortfolioService:
                 invention.version += 1
                 await publish(self.session, "invention.archived", {"invention_id": str(invention.id)})
 
+    async def public_match_publications(
+        self, invention_ids: list[UUID], *, exclude_party: UUID | None = None
+    ) -> list[PublicMatchPublication]:
+        """Read the public matching projection for at most one page of requested innovations."""
+        return await self.repository.public_match_publications(invention_ids, exclude_party=exclude_party)
+
+    async def recent_public_pages(self, *, monthly: bool = False) -> list[PublicInventionCard]:
+        """Read up to three enabled homepage cards, ranked by independent partner activity.
+
+        Returns:
+            list[PublicInventionCard]: Cards with only the owner-published summary fields.
+        """
+        return await self.repository.recent_public_pages(limit=3, monthly=monthly)
+
+    async def search_public_pages(self, term: str, page: int) -> tuple[list[PublicCardListing], bool]:
+        """Browse twelve owner-enabled public inventions per page, optionally filtered by title or byline."""
+        return await self.repository.search_public_pages(term.strip(), page, page_size=12)
+
     async def public_view(self, invention_id: UUID) -> PublicInventionResponse:
         """The published version as anyone may read it; private notes and document links stay out.
 
@@ -643,6 +692,9 @@ class PublicPageSettings:
     Attributes:
         investor_digest (bool): Included in investor alerts and digests (046).
         public_page (bool): The public invention page is on.
+        creator_name (str | None): The person or team the owner credits publicly.
+        institution_name (str | None): The institution the owner credits publicly.
+        funding (PublicProjectFunding | None): The selected current budget, when requested for the detail page.
         public_field_test (str | None): Field-test summary.
         public_photo_version_id (UUID | None): The published photo's document version.
         public_photo_alt (str | None): What the photo shows.
@@ -654,6 +706,9 @@ class PublicPageSettings:
 
     investor_digest: bool
     public_page: bool = False
+    creator_name: str | None = None
+    institution_name: str | None = None
+    funding: PublicProjectFunding | None = None
     public_field_test: str | None = None
     public_photo_version_id: UUID | None = None
     public_photo_alt: str | None = None
@@ -663,12 +718,15 @@ class PublicPageSettings:
     public_content_locale: str = "id"
 
 
-async def public_page_settings(session: AsyncSession, invention_id: UUID) -> PublicPageSettings | None:
+async def public_page_settings(
+    session: AsyncSession, invention_id: UUID, *, include_funding: bool = False
+) -> PublicPageSettings | None:
     """The invention's public-page and investor-alert switches, for the signed-out summary (051).
 
     Args:
         session (AsyncSession): The request's session.
         invention_id (UUID): The invention.
+        include_funding (bool): Read the selected public budget for the detail page.
 
     Returns:
         PublicPageSettings | None: The settings, or None when the invention is unknown.
@@ -679,9 +737,19 @@ async def public_page_settings(session: AsyncSession, invention_id: UUID) -> Pub
     page = await _page_record(session, invention_id)
     if page is None:
         return PublicPageSettings(investor_digest=invention.investor_digest)
+    funding = None
+    if include_funding and page.enabled and page.show_funding_on_public_pages and page.funding_budget_id:
+        choices = await SqlAlchemyPortfolioRepository(session).funding_choices(
+            invention, budget_id=page.funding_budget_id
+        )
+        if choices:
+            funding = PublicProjectFunding(**choices[0].model_dump())
     return PublicPageSettings(
         investor_digest=invention.investor_digest,
         public_page=page.enabled,
+        creator_name=page.creator_name if page.enabled else None,
+        institution_name=page.institution_name if page.enabled else None,
+        funding=funding,
         public_field_test=page.field_test,
         public_photo_version_id=page.photo_version_id,
         public_photo_alt=page.photo_alt,

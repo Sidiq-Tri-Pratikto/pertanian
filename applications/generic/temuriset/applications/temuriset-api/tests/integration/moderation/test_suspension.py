@@ -44,6 +44,13 @@ async def test_suspension_hides_public_listing_and_lift_restores_it(
     draft = request.json()
     public_url = f"/api/v1/inventions/{invention_id}/public"
     profile_url = f"/api/v1/profiles/{owner['active_party_id']}"
+    homepage_url = "/api/v1/teasers/inventions"
+    search_url = f"{homepage_url}/search"
+    public_page = await client.put(
+        f"/api/v1/inventions/{invention_id}/public-page",
+        json={"acting_party_id": owner["active_party_id"], "expected_version": invention["version"], "enabled": True},
+    )
+    assert public_page.status_code == 200, public_page.text
     await project()
 
     async with new_client() as operator:
@@ -53,6 +60,7 @@ async def test_suspension_hides_public_listing_and_lift_restores_it(
             await session.commit()
         assert (await operator.get(public_url)).status_code == 200
         assert [item["id"] for item in (await operator.get(profile_url)).json()["inventions"]] == [invention_id]
+        assert [item["id"] for item in (await operator.get(homepage_url)).json()] == [invention_id]
         assert (await discover(operator))["total_estimate"] == 1
         case = await operator.post(
             "/api/v1/reports",
@@ -75,6 +83,8 @@ async def test_suspension_hides_public_listing_and_lift_restores_it(
         assert suspended.json()["suspended"]
         assert (await operator.get(public_url)).status_code == 404
         assert (await operator.get(profile_url)).json()["inventions"] == []
+        assert (await operator.get(homepage_url)).json() == []
+        assert (await operator.get(search_url)).json()["items"] == []
         assert (await discover(operator))["total_estimate"] == 0
         assert (await client.get(f"/api/v1/inventions/{invention_id}")).status_code == 200
         blocked = await client.post(
@@ -97,8 +107,10 @@ async def test_suspension_hides_public_listing_and_lift_restores_it(
         )
         assert lifted.status_code == 200, lifted.text
         assert not lifted.json()["suspended"]
+        assert [item["id"] for item in (await operator.get(search_url)).json()["items"]] == [invention_id]
         assert (await operator.get(public_url)).status_code == 200
         assert [item["id"] for item in (await operator.get(profile_url)).json()["inventions"]] == [invention_id]
+        assert [item["id"] for item in (await operator.get(homepage_url)).json()] == [invention_id]
         assert (await discover(operator))["total_estimate"] == 1
 
 

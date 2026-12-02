@@ -1,6 +1,6 @@
 # 061 · Public homepage and monthly stars
 
-**Status** Draft for implementation · **Languages** Indonesian and English
+**Status** Built, awaiting review · **Languages** Indonesian and English
 
 **Depends on**: 006, 018, 019, 030, 031, 047, 050, 051, 056, 057
 

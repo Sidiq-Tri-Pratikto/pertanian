@@ -18,6 +18,8 @@ type TktBadgeProps = {
   preview?: boolean;
   /** Explicit locale override for signed-out public pages (TeaserView). */
   locale?: 'id' | 'en';
+  /** Keep the visible label short while retaining its accessible explanation. */
+  compact?: boolean;
 };
 
 /** Nine-segment progress bar with a text equivalent; colours never carry meaning alone. */
@@ -39,7 +41,7 @@ export function TktBar({ level, locale }: { level: number; locale?: 'id' | 'en' 
  * Compact TKT badge ("TKT 6 · Prototipe") with an accessible Toggletip explaining the level and group (spec 056).
  * Renders nothing when no TKT level is stated; never renders "TKT 0".
  */
-export function TktBadge({ level, stageLabel, note, hasEvidence, showBar = false, showMeta = false, preview = false, locale }: TktBadgeProps) {
+export function TktBadge({ level, stageLabel, note, hasEvidence, showBar = false, showMeta = false, preview = false, locale, compact = false }: TktBadgeProps) {
   const entry = tktLevelOf(level);
   if (!entry) return null;
   const group = TKT_GROUPS.find((item) => item.id === entry.group);
@@ -52,6 +54,9 @@ export function TktBadge({ level, stageLabel, note, hasEvidence, showBar = false
     ? tr('Bukti TKT: tersedia (dibagikan saat pitching)', 'TKT evidence: available (shared when pitching)')
     : tr('Bukti terlampir saat pitching', 'Evidence attached when pitching');
 
+  if (compact) return <Toggletip label={`TKT ${entry.level}`} trigger={`TKT ${entry.level}`}>
+    {meaningText} · {provenance}
+  </Toggletip>;
   return (
     <div className="tr-tkt-badge tr-stack">
       <div className="tr-row">

@@ -80,6 +80,32 @@ async def test_discovery_min_tkt_filters_inventions_and_offers_relaxation(
         assert empty["relaxation"]["total_estimate"] == 3
 
 
+async def test_the_homepage_returns_only_the_published_tkt_level_when_available(
+    client: AsyncClient,
+    new_client: Callable[[], AsyncClient],
+    sign_up: Callable[..., Awaitable[dict]],
+) -> None:
+    """An opted-in invention card includes the optional level without its note or evidence."""
+    me = await sign_up(client, "homepage-tkt@example.com")
+    party = me["active_party_id"]
+    with_level = await _publish_with_tkt(client, party, "hp-tkt-level", "Inovasi dengan TKT", 6)
+    without_level = await _publish_with_tkt(client, party, "hp-tkt-none", "Inovasi tanpa TKT", None)
+
+    for invention_id in (with_level, without_level):
+        version = (await client.get(f"/api/v1/inventions/{invention_id}")).json()["version"]
+        enabled = await client.put(
+            f"/api/v1/inventions/{invention_id}/public-page",
+            json={"acting_party_id": party, "expected_version": version, "enabled": True},
+        )
+        assert enabled.status_code == 200, enabled.text
+
+    async with new_client() as visitor:
+        listing = await visitor.get("/api/v1/teasers/inventions")
+        assert listing.status_code == 200, listing.text
+        assert {item["id"]: item["tkt_level"] for item in listing.json()} == {with_level: 6, without_level: None}
+        assert "Catatan TKT" not in listing.text
+
+
 async def test_preflight_marks_and_preselects_tkt_evidence_file(
     client: AsyncClient,
     new_client: Callable[[], AsyncClient],

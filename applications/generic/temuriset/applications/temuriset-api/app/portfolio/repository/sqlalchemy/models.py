@@ -42,6 +42,11 @@ class InventionPublicPageRecord(Row, Base):
     enabled: Mapped[bool] = mapped_column(default=False, server_default="false")
     enabled_at: Mapped[datetime | None]
     field_test: Mapped[str | None] = mapped_column(Text)
+    show_pitching_activity: Mapped[bool] = mapped_column(default=False, server_default="false")
+    show_funding_on_public_pages: Mapped[bool] = mapped_column(default=False, server_default="false")
+    funding_budget_id: Mapped[UUID | None] = mapped_column(default=None)
+    creator_name: Mapped[str | None] = mapped_column(String(200))
+    institution_name: Mapped[str | None] = mapped_column(String(160))
     photo_version_id: Mapped[UUID | None] = mapped_column(ForeignKey("document_versions.id", ondelete="SET NULL"))
     photo_alt: Mapped[str | None] = mapped_column(String(200))
     # Read once when the owner picks the photo, so the page reserves its space without decoding it per visit.

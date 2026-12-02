@@ -9,13 +9,14 @@ type ToggletipProps = {
   label: string;
   children: ReactNode;
   id?: string;
+  trigger?: ReactNode;
 };
 
 /**
  * Port of TR.Toggletip (spec 055): a 24 px info trigger that opens a short explanation on click or Enter,
  * closes on Escape or outside click, and announces its content via a live `role="status"` region.
  */
-export function Toggletip({ label, children, id }: ToggletipProps) {
+export function Toggletip({ label, children, id, trigger }: ToggletipProps) {
   const generated = useId();
   const panelId = `${id ?? generated}-panel`;
   const rootRef = useRef<HTMLSpanElement>(null);
@@ -47,7 +48,7 @@ export function Toggletip({ label, children, id }: ToggletipProps) {
         aria-controls={panelId}
         aria-label={t('Penjelasan: {label}', { label })}
         onClick={() => setOpen((current) => !current)}>
-        <Icon name="question" size="small" />
+        {trigger ?? <Icon name="question" size="small" />}
       </button>
       <span id={panelId} role="status" className="tr-tip__status">
         {open ? <span className="tr-tip__panel tr-sys-type-support">{children}</span> : null}

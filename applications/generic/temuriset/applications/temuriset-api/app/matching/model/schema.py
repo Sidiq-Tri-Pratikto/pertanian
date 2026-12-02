@@ -121,6 +121,23 @@ class MatchResultResponse(BaseModel):
     evidence: EvidenceResponse
 
 
+class HomepageMatchAspect(BaseModel):
+    """The engine's score and status for a single aspect on an investor's card."""
+
+    id: DimensionId
+    score: int | None = Field(ge=0, le=100)
+    status: DimensionStatus
+
+
+class HomepageMatchResponse(BaseModel):
+    """A signed-in investor's conservative fit for one homepage card, when supported."""
+
+    invention_id: UUID
+    match_percentage: int | None = Field(ge=0, le=100)
+    mandate_title: str | None = None
+    breakdown: list[HomepageMatchAspect] = Field(default_factory=list)
+
+
 class MatchSource(BaseModel):
     """The source version a run evaluated."""
 
