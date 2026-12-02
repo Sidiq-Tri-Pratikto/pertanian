@@ -1,6 +1,6 @@
 # 062 · Public innovation catalogue
 
-**Status**: Draft for implementation
+**Status**: Built, awaiting review
 
 **Depends on**: 018, 019, 030, 031, 047, 050, 051, 056, 057, 061
 

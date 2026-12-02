@@ -35,6 +35,8 @@ describe('bilingual foundation (spec 050)', () => {
   it('maps English addresses to the Indonesian pages and back, keeping the query', () => {
     expect(toIndonesianPath('/en/subscribe/manage?token=abc')).toBe('/langganan/atur?token=abc');
     expect(toIndonesianPath('/en/inventions/123')).toBe('/temuan/123');
+    expect(toIndonesianPath('/en/search?q=Alya&page=2')).toBe('/cari?q=Alya&page=2');
+    expect(localHref('en', '/cari?q=Bima%20%26%20Sari')).toBe('/en/search?q=Bima%20%26%20Sari');
     expect(toIndonesianPath('/en')).toBe('/');
     expect(localHref('en', '/start?masuk=1&kembali=%2Finventions%2F1')).toBe('/en/start?masuk=1&kembali=%2Finventions%2F1');
     expect(localHref('en', '/start/kode')).toBe('/en/start/code');
