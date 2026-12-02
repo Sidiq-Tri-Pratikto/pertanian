@@ -1,14 +1,14 @@
-# Implementation plan · Email subscription by interest
+# Implementation plan · Email updates guidance and per-innovation following
 
 **Scope** · [Page specification](spec.md) · [Binding architecture](../../docs/roadmap/architecture.md)
 
 ## Delivery sequence
 
-1. Rework the existing subscription view around a short introduction, the sample weekly email, topic selection and a single submission action. Keep the public header, focus treatment and spacing consistent with the catalogue. Reuse the existing topic vocabulary and localize examples and validation.
-2. Share the accessible email-example viewer with innovation detail. Give this page the digest variant in its current locale, using the same structure as the subscriber email template. Supply a text description and restore focus to the sample trigger on close. A visitor can open it with the email field empty.
-3. Reuse `POST /api/v1/subscriptions` with email, locale and topic selections. Preserve input on malformed email, missing topic, rate limit or service failure. Acknowledge acceptance separately from confirmed delivery. Keep the existing token endpoints for confirmation, management, preference changes and unsubscribe.
-4. Preserve double opt-in, suppression after unsubscribe, localized HTML and its plain-text alternative. Subscription updates must respect each inventor’s choice to appear in investor email.
+1. Replace the anonymous sector/stage/keyword form in `SubscribeView` (`/langganan` and `/en/subscribe`) with a two-card guidance screen consistent with the public journey header, spacing and focus treatment. Card 1 guides visitors without an account to follow individual innovations via `/cari` (`/en/search`); Card 2 directs broad discovery to investor sign-up (`/start` / `/en/start`) and sign-in.
+2. Share the accessible `EmailExample` viewer with innovation detail, using the `follow` (single-innovation update) variant in the active locale so visitors can preview an update email before choosing an innovation. Restore focus to the trigger on close and send no network requests.
+3. Remove anonymous broad-subscription promos from the guest homepage footer (replacing with investor account sign-up), the sign-up/sign-in footer (`StartView`) and the unavailable innovation fallback (`UnavailableDetail`).
+4. Preserve `/langganan/konfirmasi`, `/langganan/atur`, `/en/subscribe/confirm`, `/en/subscribe/manage`, `POST /api/v1/subscriptions/confirm`, `PUT /api/v1/subscriptions/manage`, `POST /api/v1/subscriptions/unsubscribe` and RFC 8058 one-click unsubscribe so existing links in delivered emails continue working without regression.
 
 ## Evidence
 
-Use subscription component and service tests for keyboard topic choice, missing inputs, retained selections, equivalent acknowledgements, locale, confirmation and repeated unsubscribe. Verify the rendered sample and recovery feedback at desktop and phone sizes. Compare the sample with the actual weekly email template and ensure a sample click generates no subscription or outgoing mail.
+Use component and bilingual tests to verify that `/langganan` and `/en/subscribe` present both localized paths, open and close the `follow` email sample cleanly with zero axe violations and emit no API calls, while `ConfirmView`, `ManageView` and `FollowForm` retain full confirmation, preference update and unsubscribe coverage. Verify desktop (1440 px) and phone (390 px) previews with zero horizontal overflow.

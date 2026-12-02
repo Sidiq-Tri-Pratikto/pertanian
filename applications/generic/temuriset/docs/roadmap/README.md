@@ -50,7 +50,7 @@ Each page has its own specifications, implementation sequence and acceptance sce
 | Homepage | `/` and `/en` | [061 specification](../../specs/061-public-homepage/spec.md) · [Plan](../../specs/061-public-homepage/plan.md) |
 | Public innovation catalogue | `/cari` and `/en/search` | [062 specification](../../specs/062-public-catalogue/spec.md) · [Plan](../../specs/062-public-catalogue/plan.md) |
 | Public innovation detail | `/temuan/{id}` and `/en/inventions/{id}` | [063 specification](../../specs/063-public-innovation-detail/spec.md) · [Plan](../../specs/063-public-innovation-detail/plan.md) |
-| Email subscription by interest | `/langganan` and `/en/subscribe` | [064 specification](../../specs/064-email-subscription/spec.md) · [Plan](../../specs/064-email-subscription/plan.md) |
+| Email updates guidance | `/langganan` and `/en/subscribe` | [064 specification](../../specs/064-email-subscription/spec.md) · [Plan](../../specs/064-email-subscription/plan.md) |
 | Registration | `/start` and `/en/start` | [065 specification](../../specs/065-registration/spec.md) · [Plan](../../specs/065-registration/plan.md) |
 | Sign-in with a password or email code | `/start?masuk=1` and `/en/start?masuk=1` | [066 specification](../../specs/066-sign-in/spec.md) · [Plan](../../specs/066-sign-in/plan.md) |
 | Verify an email code | `/start/kode` and `/en/start/code` | [067 specification](../../specs/067-email-verification/spec.md) · [Plan](../../specs/067-email-verification/plan.md) |

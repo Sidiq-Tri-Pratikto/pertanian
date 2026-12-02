@@ -1,27 +1,32 @@
-# 064 · Email subscription by interest
+# 064 · Email updates guidance and per-innovation following
 
 **Status**: Draft for implementation
 
-**Depends on**: 046, 050, 053, 060
+**Depends on**: 006, 046, 050, 053, 060, 062, 063
 
 **Covers**: FR10, FR26, AC85, AC86, AC87
 
-**Size**: M
+**Size**: S
 
-At `/langganan` and `/en/subscribe`, an investor can subscribe to innovations matching their interests with an email address and at least one topic. A visitor can do this without an account. Explain the difference between relevant alerts and the weekly digest using the wording of the actual subscription.
+Email updates without an account focus strictly on following specific innovations one by one from each innovation’s public page (`/temuan/{id}` or `/en/inventions/{id}`). Visitors who want broad ongoing updates on new innovations across sectors or investment criteria are directed to create an investor account instead of submitting an anonymous platform-wide topic form.
 
-## Selection and preview
+The guidance screen compares per-innovation email following without an account against tracking new innovations with an investor account. [Desktop preview](previews/email-updates-desktop.png) · [Phone preview](previews/email-updates-phone.png)
 
-Make the email field and topic controls easy to scan. Offer the supported sectors, stages and up to five keywords. Keep selected interests visible when the visitor corrects an error. A localized, captioned screenshot lets the visitor inspect a sample **weekly digest** before providing their address. The example shows a product, the reason it was included and a way to manage interests. Label it as a sample.
+## Focused paths at `/langganan` and `/en/subscribe`
 
-## Confirmation and management
+Keep `/langganan` and `/en/subscribe` reachable as a clear, two-path guidance page in Indonesian and English (and remove anonymous topic-subscription promos from the homepage footer and registration/sign-in screens):
 
-A successful request prompts the visitor to check their inbox. Use the same response for a new address, an account holder and an existing subscriber. Confirmation enables delivery. The localized confirmation and management destinations remain `/langganan/konfirmasi` and `/langganan/atur`, with English equivalents `/en/subscribe/confirm` and `/en/subscribe/manage`. Following an individual innovation is a separate choice on its public page.
+1. **Follow specific innovations without an account.** Explain that guests can pick one or a few innovations in the public catalogue and enter their email on each innovation’s page. Include a localized, captioned preview of a sample **single-innovation update** email so visitors can inspect what they will receive before navigating to `/cari` or `/en/search`.
+2. **Track new innovations broadly with an investor account.** Explain the benefits of creating an investor account (published progress, mandate fit scores, saved innovations and permissioned documents) and link directly to `/start` / `/en/start` (plus sign-in).
+
+## Preserved confirmation and management routes
+
+Existing subscriber confirmation and management destinations remain live at `/langganan/konfirmasi`, `/langganan/atur`, `/en/subscribe/confirm` and `/en/subscribe/manage`, along with the existing RFC 8058 one-click unsubscribe endpoints, so links in previously delivered emails continue to confirm, adjust language/interests or unsubscribe cleanly without signing in.
 
 ## Acceptance
 
-1. A visitor can inspect and close the sample using a keyboard or touch without sending a subscription request.
-2. Submitting only an email identifies the missing topic without clearing the address. A valid address plus a topic yields the same acknowledgement for new and existing subscribers.
-3. Confirmation activates the selected interests. A subscriber can change interests or unsubscribe from a valid management link without signing in. After unsubscription, queued alerts are suppressed.
+1. Opening `/langganan` or `/en/subscribe` shows the two clear paths (per-innovation following via the catalogue and broad tracking via investor registration) with no anonymous platform-wide topic signup form.
+2. A visitor can open and close the localized single-innovation sample email using keyboard or touch without sending any network request, then navigate to the catalogue or registration in the same locale.
+3. Existing confirmation, preference management and one-click unsubscribe links at `/langganan/konfirmasi`, `/langganan/atur` and their English equivalents keep functioning and suppress further alerts after unsubscription.
 
 [Product requirements](../../../../../docs/generic/temuriset/01_PRD_TemuRiset_Generic_EN.md) · [Implementation plan](plan.md)
