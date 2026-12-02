@@ -209,6 +209,26 @@ class SqlAlchemyPortfolioRepository:
         rows = (await self.session.execute(query)).all()
         return [(party_id, invention_id, title) for party_id, invention_id, title in rows]
 
+    async def public_cards_by_ids(self, invention_ids: list[UUID]) -> dict[UUID, PublicCardListing]:
+        """Read public-page card listings and live activity counts for a specific set of inventions."""
+        if not invention_ids:
+            return {}
+        pages = (
+            _public_pages()
+            .add_columns(
+                case(
+                    (
+                        InventionPublicPageRecord.show_funding_on_public_pages,
+                        InventionPublicPageRecord.funding_budget_id,
+                    )
+                ).label("funding_budget_id")
+            )
+            .where(InventionRecord.id.in_(invention_ids))
+            .subquery()
+        )
+        rows = (await self.session.execute(_public_card_query(pages))).mappings()
+        return {row["id"]: _card(PublicCardListing, row) for row in rows}
+
     async def funding_choices(
         self, invention: InventionRecord, *, budget_id: UUID | None = None
     ) -> list[ProjectFundingChoice]:

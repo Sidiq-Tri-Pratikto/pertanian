@@ -68,7 +68,7 @@ test('J05: both parties correct and confirm one version, then narrow its public 
     await expect(page.locator('option[value=EQUITY]')).toBeDisabled();
     await page.getByRole('textbox', { name: 'Nama Kerja Sama' }).fill('Rani dan Mitra J05');
     await page.getByRole('textbox', { name: 'Cakupan' }).fill('Validasi prototipe dua belas bulan');
-    await page.getByLabel(/Tanggal mulai.*wajib/).fill('2026-12-01');
+    await page.getByRole('textbox', { name: 'Tanggal mulai' }).fill('2026-12-01');
     await page.getByRole('textbox', { name: 'Jumlah dana' }).fill('25000');
     await page.getByRole('textbox', { name: /Mata uang/ }).fill('USD');
     await page.getByRole('textbox', { name: 'Catatan bukti (privat)' }).fill('Catatan privat J05');

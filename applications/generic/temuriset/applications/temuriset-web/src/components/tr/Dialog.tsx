@@ -18,10 +18,11 @@ type DialogProps = {
   secondary?: { label: string; onClick: () => void };
   /** Where focus returns when the dialog closes; defaults to whatever opened it. */
   returnFocusId?: string;
+  scrollRegionLabel?: string;
 };
 
 /** Port of TR.Dialog: a native modal, labelled by its title. Escape closes without committing; focus returns. */
-export function Dialog({ open, onClose, title, children, primary, secondary, returnFocusId }: DialogProps) {
+export function Dialog({ open, onClose, title, children, primary, secondary, returnFocusId, scrollRegionLabel }: DialogProps) {
   const words = useMessages().components;
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -78,7 +79,8 @@ export function Dialog({ open, onClose, title, children, primary, secondary, ret
               <Icon name="close" />
             </button>
           </div>
-          <div className="tr-dialog__body tr-stack">{children}</div>
+          <div className="tr-dialog__body tr-stack" tabIndex={scrollRegionLabel ? 0 : undefined}
+            role={scrollRegionLabel ? 'region' : undefined} aria-label={scrollRegionLabel}>{children}</div>
           <div className="tr-dialog__foot">
             {primary ? (
               <Button intent={primary.intent ?? 'primary'} busy={primary.busy} busyLabel={primary.busyLabel} onClick={primary.onClick}>

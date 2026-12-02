@@ -347,6 +347,10 @@ class PublicInventionResponse(BaseModel):
     claims: list[PublicClaimResponse]
     published_at: datetime | None
     readiness: ReadinessResponse | None = None
+    portfolio_partnership_count: int | None = None
+    saved_count: int = 0
+    pitching_investor_count: int = 0
+    supporting_investor_count: int = 0
 
 
 class PublicCardListing(BaseModel):
