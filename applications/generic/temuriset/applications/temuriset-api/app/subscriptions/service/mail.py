@@ -55,7 +55,7 @@ _TEXT = {
         "alert_lead": "Inovasi baru yang sesuai minat Anda.",
         "digest_subject": "{count} inovasi sesuai minat Anda minggu ini",
         "digest_lead": "{count} inovasi minggu ini yang sesuai minat Anda.",
-        "signup": "Untuk detail dan menghubungi inovator, daftar akun investor di TemuRiset.",
+        "signup": "Daftar sebagai investor untuk menyimpan inovasi dan melihat kecocokannya dengan mandat aktif Anda.",
     },
     "en": {
         "sector": "sector",
@@ -84,9 +84,11 @@ _TEXT = {
         "already_body": "This email is already subscribed. Your interests were not changed.",
         "alert_subject": "An invention that matches your interests: {title}",
         "alert_lead": "A new invention that matches your interests.",
+        "digest_subject_one": "1 invention matches your interests this week",
         "digest_subject": "{count} inventions match your interests this week",
-        "digest_lead": "{count} inventions this week that match your interests.",
-        "signup": "For the details and to contact the inventor, sign up for an investor account on TemuRiset.",
+        "digest_lead_one": "We found 1 invention that matches your interests.",
+        "digest_lead": "We found {count} inventions that match your interests.",
+        "signup": "Create an investor account to save inventions and see how they fit your active mandates.",
     },
 }
 
@@ -324,12 +326,13 @@ def digest(
     cards = [_invention_card(origin, invention, found, lang) for invention, found in items]
     since = record.confirmed_at.strftime("%d-%m-%Y") if record.confirmed_at else "-"
     first_titles = " · ".join(card.title for card in cards[:2])
+    form = "_one" if lang == "en" and len(items) == 1 else ""
 
     content = EmailContent(
         lang=lang,
-        subject=words["digest_subject"].format(count=len(items)),
+        subject=words[f"digest_subject{form}"].format(count=len(items)),
         preheader=truncate_words(first_titles, _PREHEADER_CHARS),
-        lead=words["digest_lead"].format(count=len(items)),
+        lead=words[f"digest_lead{form}"].format(count=len(items)),
         cards=cards,
         digest_cta=(words["manage_interests"], manage_url),
         note=words["signup"],

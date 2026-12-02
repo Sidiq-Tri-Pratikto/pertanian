@@ -141,4 +141,18 @@ def test_digest_subject_and_preheader_match_spec() -> None:
 
     subject_en, _, html_en, _ = _render("digest", "en")
     assert subject_en == "2 inventions match your interests this week"
+    assert "We found 2 inventions that match your interests." in html_en
     assert "Filter Air Surya · Sensor Tanah Hemat Daya" in html_en
+
+
+def test_single_invention_digest_uses_singular_english_and_explains_investor_access() -> None:
+    items = [(_sample_invention(), Match("DIGEST", ["air"]))]
+    subject, text, html, _ = mail.digest(_settings(), items, _record("en"), "example")
+    assert subject == "1 invention matches your interests this week"
+    for body in (text, html):
+        assert "We found 1 invention that matches your interests." in body
+        assert "save inventions and see how they fit your active mandates" in body
+
+    _, text_id, html_id, _ = mail.digest(_settings(), items, _record("id"), "example")
+    for body in (text_id, html_id):
+        assert "menyimpan inovasi dan melihat kecocokannya dengan mandat aktif Anda" in body
