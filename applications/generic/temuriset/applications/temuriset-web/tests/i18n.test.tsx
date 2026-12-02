@@ -52,9 +52,10 @@ describe('bilingual foundation (spec 050)', () => {
       </LocaleProvider>,
     );
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Welcome to TemuRiset' })).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: /^Display name/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Create your TemuRiset account' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBeInTheDocument();
     expect(screen.queryByText(/\(required\)|\(wajib\)/)).toBeNull();
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/en/start?masuk=1');
     expect(screen.queryByRole('link', { name: /Subscribe/ })).toBeNull();
     expect(screen.getByRole('link', { name: /View this page in Indonesian/ })).toHaveAttribute('hreflang', 'id');
   });

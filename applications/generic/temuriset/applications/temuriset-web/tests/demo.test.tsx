@@ -52,6 +52,14 @@ describe('demo picker (spec 021)', () => {
     expect([path, init.body]).toEqual(['/api/v1/demo/sign-in', JSON.stringify({ key: 'mitra-a' })]);
   });
 
+  it('returns a demo visitor to the invention they came from', async () => {
+    const user = userEvent.setup();
+    replies = [{ status: 200, body: {} }];
+    render(<DemoPanel accounts={ACCOUNTS} returnTo="/#inovasi-1" />);
+    await user.click(screen.getByRole('button', { name: 'Masuk sebagai Peserta P' }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/#inovasi-1'));
+  });
+
   it('resets only after confirmation and says real accounts are untouched', async () => {
     const user = userEvent.setup();
     replies = [{ status: 200, body: { accounts: 10, inventions: 6 } }];

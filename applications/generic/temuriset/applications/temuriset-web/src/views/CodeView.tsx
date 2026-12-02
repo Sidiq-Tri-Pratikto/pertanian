@@ -13,6 +13,7 @@ import { TextField } from '@/components/tr/TextField';
 import { forgetPersona } from '@/features/actions';
 import { homeFor, readPersona } from '@/features/persona';
 import { clearPending, codeRequest, parsePending, readPendingRaw } from '@/features/signIn';
+import { useProfilePrompt } from '@/features/ProfilePrompt';
 import { AuthShell } from '@/views/AuthShell';
 import { useLocale, useMessages } from '@/features/i18n/LocaleProvider';
 import { localHref, rememberLocale } from '@/features/i18n/locale';
@@ -27,6 +28,7 @@ function noSubscription() {
  */
 export function CodeView() {
   const router = useRouter();
+  const promptProfile = useProfilePrompt();
   const page = useLocale();
   const words = useMessages().code;
   // The hand-off lives in this tab's sessionStorage; the server renders nothing until the browser reads it.
@@ -65,6 +67,7 @@ export function CodeView() {
       await forgetPersona();
       clearPending();
       rememberLocale(page);
+      if (pending.purpose === 'sign_up') promptProfile();
       router.replace(pending.returnTo ?? homeFor(readPersona(me.account.persona) ?? 'inovator'));
       router.refresh();
     } catch (error) {

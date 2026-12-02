@@ -317,16 +317,16 @@ describe('a visitor who is not signed in', () => {
     expect(await redirectOf(() => InvitationPage({ params: Promise.resolve({ token: 'good' }) }))).toBe('/start?kembali=%2Fundangan%2Fgood');
   });
 
-  it('signs up with persona, name, email, language and time zone, and never an organization', async () => {
+  it('collects a name, email, password and role on sign-up', async () => {
     render((await StartPage({ searchParams: Promise.resolve({}) })) as ReactElement);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Selamat datang di TemuRiset' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Buat akun TemuRiset' })).toBeInTheDocument();
     expect(screen.getAllByRole('radio')).toHaveLength(2);
-    expect(screen.getByRole('textbox', { name: /Nama tampilan/ })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /Nama/ })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: /Email/ })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Bahasa' })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: /Zona waktu/ })).toBeInTheDocument();
-    expect(screen.getByText(/^Bahasa dan zona waktu: Bahasa Indonesia, /)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Kata sandi/)).toHaveAttribute('autocomplete', 'new-password');
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByText(/WIB/)).not.toBeInTheDocument();
     expect(screen.queryByText(/organisasi|institusi/i, { selector: 'label' })).toBeNull();
   });
 
@@ -335,7 +335,7 @@ describe('a visitor who is not signed in', () => {
 
     render((await StartPage({ searchParams: Promise.resolve({}) })) as ReactElement);
 
-    expect(screen.getByRole('radio', { name: /Saya berinvestasi/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /Investor/ })).toBeChecked();
   });
 
   it('signs in with only an email', async () => {

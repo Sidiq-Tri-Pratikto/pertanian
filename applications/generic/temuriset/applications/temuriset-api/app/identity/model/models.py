@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class AccountModel(BaseModel):
@@ -13,6 +13,7 @@ class AccountModel(BaseModel):
 
     id: UUID
     email: str
+    password_hash: str | None = Field(default=None, repr=False, exclude=True)
     email_verified_at: datetime | None
     display_name: str
     locale: str
@@ -32,6 +33,8 @@ class EmailCodeModel(BaseModel):
     purpose: str
     code_sha256: str
     salt: str
+    pending_password_hash: str | None = Field(default=None, repr=False, exclude=True)
+    browser_token_sha256: str | None = Field(default=None, repr=False, exclude=True)
     profile: dict[str, Any] | None
     expires_at: datetime
     attempts: int

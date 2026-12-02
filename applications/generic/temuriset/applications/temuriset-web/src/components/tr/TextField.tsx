@@ -12,7 +12,7 @@ type TextFieldProps = {
   required?: boolean;
   error?: ReactNode;
   errorCode?: string;
-  type?: 'text' | 'email' | 'decimal' | 'date' | 'datetime-local';
+  type?: 'text' | 'password' | 'email' | 'decimal' | 'date' | 'datetime-local';
   id?: string;
   name?: string;
   maxLength?: number;
