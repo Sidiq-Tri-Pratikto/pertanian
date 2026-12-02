@@ -306,6 +306,9 @@ async def test_the_teaser_shows_only_the_brief_public_summary(
         "tkt_level",
         "keywords",
         "inventor_name",
+        "creator_name",
+        "institution_name",
+        "funding",
         "published_at",
         "follow_enabled",
         "field_test_summary",
@@ -313,6 +316,7 @@ async def test_the_teaser_shows_only_the_brief_public_summary(
         "content_locale",
         "latest_updates",
     }
+    assert (body["creator_name"], body["institution_name"], body["funding"]) == (None, None, None)
     # Investor news alone opens no public page: no field test, photo or updates, not indexable (specs 051, 052).
     assert (body["follow_enabled"], body["field_test_summary"], body["photo"], body["latest_updates"]) == (
         False,

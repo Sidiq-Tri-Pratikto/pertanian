@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 import type { ReactElement } from 'react';
 
 import type { Discovery, DiscoveryItem, MatchResult, MatchRun } from '@/features/discovery/model';
+import { SaveButton } from '@/features/discovery/SaveButton';
 import { appliedFilters, discoverHref, readFilters, readSource, readType } from '@/features/discovery/model';
 import { DiscoverView } from '@/views/discovery/DiscoverView';
 import { MatchesView } from '@/views/discovery/MatchesView';
@@ -169,6 +170,39 @@ describe('discovery (S03)', () => {
     await user.click(screen.getByRole('button', { name: 'Simpan: ClearSpring' }));
 
     expect(await screen.findByText('Belum tersimpan. Coba lagi.')).toHaveAttribute('role', 'status');
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
+
+  it('toggles the icon by keyboard and reads the confirmed state again after a write', async () => {
+    const user = userEvent.setup();
+    replies = [{ status: 500, body: {} }, { status: 200, body: {} }, { status: 204 }];
+    const props = { iconOnly: true, subjectType: 'INVENTION', subjectId: 'inv-f01', title: 'ClearSpring', actingPartyId: 'party' };
+    const { rerender } = render(<SaveButton {...props} saved={false} />);
+    const bookmark = screen.getByRole('button', { name: 'Simpan: ClearSpring', pressed: false });
+    await user.tab();
+    expect(bookmark).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('status')).toHaveTextContent('Belum tersimpan. Coba lagi.');
+    expect(bookmark).toHaveAttribute('aria-pressed', 'false');
+    await user.keyboard(' ');
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('status')).toBeNull();
+    rerender(<SaveButton {...props} saved />);
+    expect(bookmark).toHaveAttribute('aria-pressed', 'true');
+    expect(bookmark.textContent).toBe('');
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(2));
+    expect(fetchMock.mock.calls.map(call => (call as unknown as [string, RequestInit])[1].method)).toEqual(['PUT', 'PUT', 'DELETE']);
+  });
+
+  it('sends an expired homepage session to sign-in with its selected card', async () => {
+    const user = userEvent.setup();
+    const signInHref = '/start?masuk=1&kembali=%2F%23inovasi-inv-f01';
+    replies = [{ status: 401, body: { error: { code: 'UNAUTHENTICATED', message: 'Masuk dulu.', recovery: { retryable: false } } } }];
+    render(<SaveButton subjectType="INVENTION" subjectId="inv-f01" title="ClearSpring" actingPartyId="party"
+      saved={false} iconOnly signInHref={signInHref} />);
+    await user.click(screen.getByRole('button', { name: 'Simpan: ClearSpring' }));
+    expect(router.push).toHaveBeenCalledWith(signInHref);
     expect(router.refresh).not.toHaveBeenCalled();
   });
 

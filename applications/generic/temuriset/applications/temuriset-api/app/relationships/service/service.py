@@ -1,6 +1,8 @@
 """Propose, correct, confirm, decline, restrict and contest relationship records (spec 030)."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
+from datetime import date
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -10,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.access.model.models import Capability
 from app.access.service.policy import check_context, require
 from app.access.service.service import party_names
+from app.core import clock
 from app.core.errors import codes
 from app.core.errors.base import (
     AppError,
@@ -472,11 +475,57 @@ class RelationshipService:
         """
         return (await self.effective_many([partnership]))[partnership.id]
 
-    async def effective_many(self, partnerships: list[PartnershipRecord]) -> dict[UUID, EffectiveResponse]:
+    async def supporting_investors_by_invention(self, inventions: list[UUID]) -> dict[UUID, set[UUID]]:
+        """Collect each visible equity investor or financial project supporter per innovation."""
+        if not inventions:
+            return {}
+        linked = await self.repository.funding_for_inventions(inventions)
+        records = {record.id: record for _, record in linked}
+        projections = await self.effective_many(list(records.values()), started_by=clock.now().date())
+        supporters: dict[UUID, set[UUID]] = defaultdict(set)
+        for invention_id, record in linked:
+            public = projections[record.id]
+            if "type" not in public.fields:
+                continue
+            if record.type == "PROJECT":
+                amount = public.values.get("amount")
+                if not amount or Decimal(amount["amount"]) <= 0:
+                    continue
+            supporters[invention_id].add(record.recipient_party_id)
+        return supporters
+
+    async def supporting_investor_counts(self, inventions: list[UUID]) -> dict[UUID, int]:
+        """Count each visible equity investor or financial project supporter once per innovation."""
+        supporters = await self.supporting_investors_by_invention(inventions)
+        return {invention_id: len(parties) for invention_id, parties in supporters.items()}
+
+    async def portfolio_history(self, inventions: list[UUID]) -> dict[UUID, tuple[int, str | None]]:
+        """Return each invention's portfolio agreement count and its owner's opted-in public name."""
+        if not inventions:
+            return {}
+        linked = await self.repository.partnerships_of_portfolios(inventions)
+        records = {record.id: record for _, _, record in linked}
+        projections = await self.effective_many(
+            list(records.values()), started_by=clock.now().date(), independent_signers=True
+        )
+        counts = Counter(
+            (invention, manager_name) for invention, manager_name, record in linked if projections[record.id].fields
+        )
+        return {invention: (count, manager_name) for (invention, manager_name), count in counts.items()}
+
+    async def effective_many(
+        self,
+        partnerships: list[PartnershipRecord],
+        *,
+        started_by: date | None = None,
+        independent_signers: bool = False,
+    ) -> dict[UUID, EffectiveResponse]:
         """Read the confirmed versions and permissions for a profile in batches.
 
         Args:
             partnerships (list[PartnershipRecord]): Relationships whose public projection is needed.
+            started_by (date | None): Limit the latest confirmed summaries to those that have already begun.
+            independent_signers: Require distinct active user accounts when presenting portfolio history.
 
         Returns:
             dict[UUID, EffectiveResponse]: Public projection by relationship ID.
@@ -490,16 +539,25 @@ class RelationshipService:
             for version in await self.repository.versions(list(visible))
             if version.status == "CONFIRMED"
         }
+        if started_by is not None:
+            latest = {
+                key: version
+                for key, version in latest.items()
+                if version.values["start_date"] <= started_by.isoformat()
+            }
         if not latest:
             return result
-        subsets: dict[UUID, list[list[str]]] = defaultdict(list)
-        for item in await self.repository.confirmations([version.id for version in latest.values()]):
-            subsets[item.version_id].append(item.subset)
+        subsets: dict[UUID, dict[UUID, list[str]]] = defaultdict(dict)
+        for item in await self.repository.confirmations(
+            [version.id for version in latest.values()], active_users_only=independent_signers
+        ):
+            signer = item.confirmed_by_account_id if independent_signers else item.party_id
+            subsets[item.version_id][signer] = item.subset
         restricted: dict[UUID, set[str]] = defaultdict(set)
         for item in await self.repository.restrictions(list(latest)):
             restricted[item.partnership_id].add(item.field)
         for partnership_id, version in latest.items():
-            fields = effective_fields(version.ceiling, subsets[version.id], restricted[partnership_id])
+            fields = effective_fields(version.ceiling, list(subsets[version.id].values()), restricted[partnership_id])
             values = public_values(visible[partnership_id].type, version.values, fields)
             result[partnership_id] = EffectiveResponse(version=version.number, fields=list(values), values=values)
         return result

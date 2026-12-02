@@ -3,15 +3,50 @@
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import String, and_, cast, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.selectable import Subquery
 
+from app.core import clock
 from app.needs.repository.sqlalchemy.models import (
     ProjectBudgetLineRecord,
     ProjectBudgetRecord,
     SupportRequestRecord,
     SupportRequestVersionRecord,
 )
+
+
+def eligible_project_funding() -> Subquery:
+    """The exact budget version an owner can confirm as funding sought for an active project."""
+    request, budget = SupportRequestRecord, ProjectBudgetRecord
+    return (
+        select(
+            budget.id.label("budget_id"),
+            request.invention_id,
+            request.invention_version_id,
+            request.owner_party_id,
+            request.outcome,
+            cast(budget.min_amount, String).label("min"),
+            cast(budget.max_amount, String).label("max"),
+            budget.currency,
+            budget.basis,
+            budget.period,
+        )
+        .join(request, and_(request.id == budget.support_request_id, request.version == budget.version))
+        .where(
+            request.status == "ACTIVE",
+            request.outcome != "",
+            request.relationship_form == "PROJECT",
+            request.support_forms.contains(["project_funding"]),
+            or_(request.expires_at.is_(None), request.expires_at > clock.now()),
+            budget.financial.is_(True),
+            budget.min_amount > 0,
+            budget.max_amount.is_not(None),
+            budget.currency.is_not(None),
+            budget.period != "",
+        )
+        .subquery()
+    )
 
 
 class SqlAlchemyNeedsRepository:

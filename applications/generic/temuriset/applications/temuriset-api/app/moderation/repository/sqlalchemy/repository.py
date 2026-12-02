@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select, tuple_
+from sqlalchemy import Select, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.moderation.repository.sqlalchemy.models import (
@@ -18,6 +18,14 @@ from app.moderation.repository.sqlalchemy.models import (
     RetentionHoldRecord,
     RetentionPolicyRecord,
 )
+
+
+def active_suspension_ids(subject_type: str) -> Select[tuple[UUID]]:
+    """Select listings of one type with an active suspension."""
+    return select(ListingSuspensionRecord.subject_id).where(
+        ListingSuspensionRecord.subject_type == subject_type,
+        ListingSuspensionRecord.lifted_at.is_(None),
+    )
 
 
 class SqlAlchemyModerationRepository:
@@ -192,11 +200,7 @@ class SqlAlchemyModerationRepository:
             set[UUID]: Those suspended now.
         """
         rows = await self.session.scalars(
-            select(ListingSuspensionRecord.subject_id).where(
-                ListingSuspensionRecord.subject_type == subject_type,
-                ListingSuspensionRecord.subject_id.in_(subject_ids),
-                ListingSuspensionRecord.lifted_at.is_(None),
-            )
+            active_suspension_ids(subject_type).where(ListingSuspensionRecord.subject_id.in_(subject_ids))
         )
         return set(rows)
 

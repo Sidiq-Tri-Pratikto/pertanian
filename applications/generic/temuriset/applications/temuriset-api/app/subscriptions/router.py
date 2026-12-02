@@ -1,5 +1,6 @@
 """Investor quick subscriptions and teasers. No route here needs sign-in; links carry their own tokens."""
 
+from typing import Literal
 from urllib.parse import parse_qs
 from uuid import UUID
 
@@ -8,6 +9,7 @@ from fastapi import APIRouter, Query, Request, Response, status
 from app.core.database import SessionDep
 from app.core.errors.base import FieldsInvalidError
 from app.identity.router import _client_address
+from app.portfolio.model.schema import PublicInventionCardResponse, PublicInventionSearchResponse
 from app.subscriptions.model.schema import (
     FollowLanguageRequest,
     FollowRequest,
@@ -107,6 +109,39 @@ async def unsubscribe(body: TokenRequest, session: SessionDep) -> SubscriptionRe
         SubscriptionResponse: The subscription.
     """
     return await SubscriptionService(session).unsubscribe(body.token)
+
+
+@router.get("/teasers/inventions", summary="List public homepage invention cards")
+async def recent_public_inventions(
+    response: Response,
+    session: SessionDep,
+    selection: Literal["monthly"] | None = None,
+) -> list[PublicInventionCardResponse]:
+    """Show up to three current publications whose owners enabled their public page.
+
+    Args:
+        response (Response): The outgoing response, kept out of shared caches.
+        session (SessionDep): Database session.
+        selection (Literal["monthly"] | None): Rank by independent verified investor saves since the start of the
+            calendar month in Asia/Jakarta, omitting zero counts. Omit to use the legacy highlight selection.
+
+    Returns:
+        list[PublicInventionCardResponse]: Public cards ranked by qualifying partner activity, then publication date.
+    """
+    response.headers["Cache-Control"] = "no-store"
+    return await SubscriptionService(session).recent_public_cards(monthly=selection == "monthly")
+
+
+@router.get("/teasers/inventions/search", summary="Search public innovations by title or credited creator")
+async def search_public_inventions(
+    response: Response,
+    session: SessionDep,
+    q: str = Query(default="", max_length=160, pattern=r"^[^\x00]*$"),
+    page: int = Query(default=1, ge=1, le=2_147_483_647),
+) -> PublicInventionSearchResponse:
+    """Browse or search public invention pages as a guest. A blank query browses the catalogue."""
+    response.headers["Cache-Control"] = "no-store"
+    return await SubscriptionService(session).search_public_cards(q, page)
 
 
 @router.get("/teasers/inventions/{invention_id}", summary="Read an invention teaser")

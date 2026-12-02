@@ -44,14 +44,19 @@ class SearchDocumentRecord(MutableRow, Base):
 
 
 class SavedItemRecord(Row, Base):
-    """One party saved one subject. Only that party ever sees it."""
+    """One party saved one subject. Individual saves stay private."""
 
     __tablename__ = "saved_items"
-    __table_args__ = (UniqueConstraint("party_id", "subject_type", "subject_id"),)
+    __table_args__ = (
+        UniqueConstraint("party_id", "subject_type", "subject_id"),
+        Index("ix_saved_items_subject_account", "subject_type", "subject_id", "saved_by_account_id"),
+        Index("ix_saved_items_type_created", "subject_type", "created_at"),
+    )
 
     party_id: Mapped[UUID] = mapped_column(ForeignKey("parties.id", ondelete="CASCADE"), index=True)
     subject_type: Mapped[str] = mapped_column(String(16))
     subject_id: Mapped[UUID]
+    saved_by_account_id: Mapped[UUID | None] = mapped_column(default=None)
 
 
 class RelevanceFeedbackRecord(Row, Base):

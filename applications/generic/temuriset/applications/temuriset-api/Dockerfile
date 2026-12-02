@@ -8,7 +8,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 FROM python:3.13-alpine@sha256:7984cf56ceaddebe4fefeb75d64000b9f45d8b77b11a09b24524da6cdc3af0c8 AS runtime
-RUN python -m pip uninstall --yes pip && adduser -S -D -H -u 1000 appuser
+RUN apk upgrade --no-cache && python -m pip uninstall --yes pip && adduser -S -D -H -u 1000 appuser
 WORKDIR /srv
 COPY --from=build /srv/.venv .venv
 COPY alembic.ini entrypoint.sh ./

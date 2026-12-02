@@ -1121,6 +1121,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/homepage/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read my overall and per-aspect fit for public innovation cards
+         * @description Return the signed-in verified investor's own best eligible match and its aspect scores.
+         *
+         *     Args:
+         *         response (Response): The outgoing response, never shared or cached.
+         *         principal (PrincipalDep): Who is signed in and which party they act as.
+         *         session (SessionDep): Database session.
+         *         acting_party_id (UUID | None): Expected context for the private read.
+         *         invention_id (list[UUID] | None): IDs on one public catalogue page. Omit for homepage highlights.
+         *
+         *     Returns:
+         *         list[HomepageMatchResponse]: The overall percentage and aspect scores from one eligible mandate, if known.
+         */
+        get: operations["homepage_matches_api_v1_homepage_matches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports/validate": {
         parameters: {
             query?: never;
@@ -3599,11 +3629,14 @@ export interface paths {
         };
         /**
          * List my saved items
-         * @description List what the acting party saved.
+         * @description List the active party's saved subjects, optionally checking only the requested invention IDs.
          *
          *     Args:
          *         principal (PrincipalDep): Who is signed in.
          *         session (SessionDep): Database session.
+         *         response (Response): Marks private saved state uncacheable.
+         *         invention_id (list[UUID] | None): Limit results to these invention IDs when supplied.
+         *         acting_party_id (UUID | None): Expected active party for a context-sensitive read.
          *
          *     Returns:
          *         list[MarkedItem]: Saved subjects.
@@ -4057,6 +4090,55 @@ export interface paths {
          *         TaskResponse: The task.
          */
         post: operations["complete_task_api_v1_tasks__task_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teasers/inventions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List public homepage invention cards
+         * @description Show up to three current publications whose owners enabled their public page.
+         *
+         *     Args:
+         *         response (Response): The outgoing response, kept out of shared caches.
+         *         session (SessionDep): Database session.
+         *         selection (Literal["monthly"] | None): Rank by independent verified investor saves since the start of the
+         *             calendar month in Asia/Jakarta, omitting zero counts. Omit to use the legacy highlight selection.
+         *
+         *     Returns:
+         *         list[PublicInventionCardResponse]: Public cards ranked by qualifying partner activity, then publication date.
+         */
+        get: operations["recent_public_inventions_api_v1_teasers_inventions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teasers/inventions/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search public innovations by title or credited creator
+         * @description Browse or search public invention pages as a guest. A blank query browses the catalogue.
+         */
+        get: operations["search_public_inventions_api_v1_teasers_inventions_search_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6104,6 +6186,41 @@ export interface components {
             submitted?: false;
         };
         /**
+         * HomepageMatchAspect
+         * @description The engine's score and status for a single aspect on an investor's card.
+         */
+        HomepageMatchAspect: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "sector" | "topic" | "readiness" | "money" | "form" | "requirements" | "evidence" | "availability";
+            /** Score */
+            score: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "MATCH" | "PARTIAL" | "MISMATCH" | "UNKNOWN" | "NOT_APPLICABLE";
+        };
+        /**
+         * HomepageMatchResponse
+         * @description A signed-in investor's conservative fit for one homepage card, when supported.
+         */
+        HomepageMatchResponse: {
+            /** Breakdown */
+            breakdown?: components["schemas"]["HomepageMatchAspect"][];
+            /**
+             * Invention Id
+             * Format: uuid
+             */
+            invention_id: string;
+            /** Mandate Title */
+            mandate_title?: string | null;
+            /** Match Percentage */
+            match_percentage: number | null;
+        };
+        /**
          * ImportActionRequest
          * @description Act on the version of the run the requester reviewed.
          */
@@ -7832,6 +7949,32 @@ export interface components {
             version: number;
         };
         /**
+         * ProjectFundingChoice
+         * @description The version-specific budget identifier is only for the owner's publication control.
+         */
+        ProjectFundingChoice: {
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "total_period" | "monthly" | "yearly";
+            /**
+             * Budget Id
+             * Format: uuid
+             */
+            budget_id: string;
+            /** Currency */
+            currency: string;
+            /** Max */
+            max: string;
+            /** Min */
+            min: string;
+            /** Outcome */
+            outcome: string;
+            /** Period */
+            period: string;
+        };
+        /**
          * ProposalOptionsResponse
          * @description The relationship types available for a completed pitch.
          */
@@ -8006,6 +8149,73 @@ export interface components {
             title: string;
         };
         /**
+         * PublicInventionCardResponse
+         * @description A public homepage card with its managing portfolio's collaboration history.
+         */
+        PublicInventionCardResponse: {
+            /**
+             * Content Locale
+             * @enum {string}
+             */
+            content_locale: "id" | "en";
+            /** Creator Name */
+            creator_name?: string | null;
+            funding?: components["schemas"]["PublicProjectFunding"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Institution Name */
+            institution_name?: string | null;
+            /**
+             * Is Trending
+             * @description Legacy highlight label for five or more independent verified partners in 14 days. Unused and false for the monthly selection.
+             * @default false
+             */
+            is_trending?: boolean;
+            photo?: components["schemas"]["TeaserPhoto"] | null;
+            /**
+             * Pitching Investor Count
+             * @description Distinct investors discussing or confirming a future pitching time when shared by the owner; 0 otherwise.
+             * @default 0
+             */
+            pitching_investor_count?: number;
+            /**
+             * Portfolio Manager Name
+             * @description Managing party's display name, only with public history and an opted-in profile.
+             */
+            portfolio_manager_name?: string | null;
+            /**
+             * Portfolio Partnership Count
+             * @description Started, publicly disclosed agreements confirmed by both sides for this managing portfolio. Null when no eligible public record exists. The count does not identify the free-text credited creator.
+             */
+            portfolio_partnership_count?: number | null;
+            /** Published At */
+            published_at: string | null;
+            /**
+             * Saved Count
+             * @description Distinct verified active accounts currently saving the invention.
+             */
+            saved_count: number;
+            /** Sector */
+            sector: string;
+            /** Summary */
+            summary: string;
+            /**
+             * Supporting Investor Count
+             * @description Distinct publicly confirmed investors supporting this innovation.
+             */
+            supporting_investor_count: number;
+            /** Title */
+            title: string;
+            /**
+             * Tkt Level
+             * @description Self-declared TKT from the published version.
+             */
+            tkt_level: number | null;
+        };
+        /**
          * PublicInventionResponse
          * @description The published version and nothing private.
          */
@@ -8049,6 +8259,70 @@ export interface components {
             title: string;
         };
         /**
+         * PublicInventionSearchItem
+         * @description One full-catalogue card, with only funding opted into catalogue and detail display.
+         */
+        PublicInventionSearchItem: {
+            /**
+             * Content Locale
+             * @enum {string}
+             */
+            content_locale: "id" | "en";
+            /** Creator Name */
+            creator_name?: string | null;
+            funding?: components["schemas"]["PublicProjectFunding"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Institution Name */
+            institution_name?: string | null;
+            photo?: components["schemas"]["TeaserPhoto"] | null;
+            /**
+             * Pitching Investor Count
+             * @description Distinct investors discussing or confirming a future pitching time when shared by the owner; 0 otherwise.
+             * @default 0
+             */
+            pitching_investor_count?: number;
+            /**
+             * Portfolio Partnership Count
+             * @description Started, publicly disclosed agreements confirmed by both sides for this managing portfolio. Null when no eligible public record exists. The count does not identify the free-text credited creator.
+             */
+            portfolio_partnership_count?: number | null;
+            /**
+             * Saved Count
+             * @description Distinct verified active accounts currently saving the invention.
+             */
+            saved_count: number;
+            /** Sector */
+            sector: string;
+            /** Summary */
+            summary: string;
+            /**
+             * Supporting Investor Count
+             * @description Distinct publicly confirmed investors supporting this innovation.
+             */
+            supporting_investor_count: number;
+            /** Title */
+            title: string;
+            /**
+             * Tkt Level
+             * @description Self-declared TKT from the published version.
+             */
+            tkt_level?: number | null;
+        };
+        /**
+         * PublicInventionSearchResponse
+         * @description A page of publicly discoverable innovations.
+         */
+        PublicInventionSearchResponse: {
+            /** Has More */
+            has_more: boolean;
+            /** Items */
+            items: components["schemas"]["PublicInventionSearchItem"][];
+        };
+        /**
          * PublicPageRequest
          * @description Publish or withdraw the public invention page, independent of investor alerts (051).
          */
@@ -8065,6 +8339,11 @@ export interface components {
              * @enum {string}
              */
             content_locale?: "id" | "en";
+            /**
+             * Creator Name
+             * @description The person or team credited on public listings and detail.
+             */
+            creator_name?: string | null;
             /** Enabled */
             enabled: boolean;
             /** Expected Version */
@@ -8074,12 +8353,34 @@ export interface components {
              * @description A short public field-test summary.
              */
             field_test?: string | null;
+            /**
+             * Funding Budget Id
+             * @description Publish the amount from this budget version as the funding sought; null withdraws it.
+             */
+            funding_budget_id?: string | null;
+            /**
+             * Institution Name
+             * @description Public institution credit for this work.
+             */
+            institution_name?: string | null;
             photo?: components["schemas"]["PublicPhotoChoice"] | null;
             /**
              * Photo Alt
              * @description What the photo shows; required with one.
              */
             photo_alt?: string | null;
+            /**
+             * Show Funding On Public Pages
+             * @description Also show this selected budget in the public catalogue and on the invention detail.
+             * @default false
+             */
+            show_funding_on_public_pages?: boolean;
+            /**
+             * Show Pitching Activity
+             * @description Allow the public card to show an aggregate count of active pitching schedules.
+             * @default false
+             */
+            show_pitching_activity?: boolean;
         };
         /**
          * PublicPageResponse
@@ -8092,6 +8393,8 @@ export interface components {
              * @enum {string}
              */
             content_locale?: "id" | "en";
+            /** Creator Name */
+            creator_name?: string | null;
             /**
              * Enabled
              * @default false
@@ -8099,7 +8402,23 @@ export interface components {
             enabled?: boolean;
             /** Field Test */
             field_test?: string | null;
+            /** Funding Budget Id */
+            funding_budget_id?: string | null;
+            /** Funding Choices */
+            funding_choices?: components["schemas"]["ProjectFundingChoice"][];
+            /** Institution Name */
+            institution_name?: string | null;
             photo?: components["schemas"]["PublicPhotoResponse"] | null;
+            /**
+             * Show Funding On Public Pages
+             * @default false
+             */
+            show_funding_on_public_pages?: boolean;
+            /**
+             * Show Pitching Activity
+             * @default false
+             */
+            show_pitching_activity?: boolean;
         };
         /**
          * PublicPhotoChoice
@@ -8159,6 +8478,27 @@ export interface components {
             party_id: string;
             /** Relationships */
             relationships: components["schemas"]["PublicRelationship"][];
+        };
+        /**
+         * PublicProjectFunding
+         * @description One explicitly disclosed funding need for a named project outcome.
+         */
+        PublicProjectFunding: {
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "total_period" | "monthly" | "yearly";
+            /** Currency */
+            currency: string;
+            /** Max */
+            max: string;
+            /** Min */
+            min: string;
+            /** Outcome */
+            outcome: string;
+            /** Period */
+            period: string;
         };
         /**
          * PublicRelationship
@@ -9206,7 +9546,7 @@ export interface components {
         };
         /**
          * TeaserPhoto
-         * @description The published photo, served without metadata from ``url``, with its size to reserve the space.
+         * @description An owner-selected public image, with its safe retrieval URL and display metadata.
          */
         TeaserPhoto: {
             /** Alt */
@@ -9234,6 +9574,8 @@ export interface components {
              * @enum {string}
              */
             content_locale?: "id" | "en";
+            /** Creator Name */
+            creator_name?: string | null;
             /** Field Test Summary */
             field_test_summary?: string | null;
             /**
@@ -9242,11 +9584,14 @@ export interface components {
              * @default false
              */
             follow_enabled?: boolean;
+            funding?: components["schemas"]["PublicProjectFunding"] | null;
             /**
              * Id
              * Format: uuid
              */
             id: string;
+            /** Institution Name */
+            institution_name?: string | null;
             /** Inventor Name */
             inventor_name: string;
             /** Keywords */
@@ -11376,6 +11721,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RevokedResponse"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Failure */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    homepage_matches_api_v1_homepage_matches_get: {
+        parameters: {
+            query?: {
+                acting_party_id?: string | null;
+                invention_id?: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomepageMatchResponse"][];
                 };
             };
             /** @description Validation failed */
@@ -15522,7 +15908,10 @@ export interface operations {
     };
     list_saved_api_v1_saved_items_get: {
         parameters: {
-            query?: never;
+            query?: {
+                invention_id?: string[] | null;
+                acting_party_id?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -15536,6 +15925,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MarkedItem"][];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
             /** @description Failure */
@@ -16298,6 +16696,87 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaskResponse"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Failure */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    recent_public_inventions_api_v1_teasers_inventions_get: {
+        parameters: {
+            query?: {
+                selection?: "monthly" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicInventionCardResponse"][];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Failure */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    search_public_inventions_api_v1_teasers_inventions_search_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicInventionSearchResponse"];
                 };
             };
             /** @description Validation failed */

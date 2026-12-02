@@ -41,15 +41,14 @@ for (const route of ROUTES) {
     expect(result.scrollWidth).toBeLessThanOrEqual(result.width + 1);
 
     if (route.primary) {
-      const action = page.getByRole('button', { name: route.primary });
+      const action = page.getByRole(route.primaryRole ?? 'button', { name: route.primary });
       await action.scrollIntoViewIfNeeded();
       await expect(action).toBeInViewport();
       // Reachable means the pointer lands on the action itself, not on a bar drawn over it.
-      const box = (await action.boundingBox())!;
-      const onTop = await page.evaluate(
-        ([x, y, name]) => document.elementFromPoint(x, y)?.closest('button')?.textContent?.includes(name) ?? false,
-        [box.x + box.width / 2, box.y + box.height / 2, route.primary] as const,
-      );
+      const onTop = await action.evaluate(element => {
+        const box = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+      });
       expect(onTop, `${route.primary} is covered`).toBe(true);
     }
   });

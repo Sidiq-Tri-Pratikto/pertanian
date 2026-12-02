@@ -1,5 +1,6 @@
 """Run the engine on authorized projections and keep each run reproducible (spec 019)."""
 
+from collections.abc import Sequence
 from dataclasses import asdict
 from decimal import Decimal
 from typing import Any
@@ -17,13 +18,16 @@ from app.documents.service.service import evidence_results
 from app.funding.service.service import FundingService
 from app.identity.model.models import Principal
 from app.identity.service.accounts import account_is_demo
+from app.identity.service.service import IdentityService
 from app.intake.model.schema import OpportunityResponse
 from app.intake.service.service import IntakeService
 from app.matching.engine.evaluate import ENGINE, POLICY_VERSIONS, evaluate, rank, rank_experiment
-from app.matching.engine.fit import extract_terms, join_normalized_text
+from app.matching.engine.fit import MIN_COVERAGE, extract_terms, join_normalized_text
 from app.matching.engine.inputs import Money, Source, Target
 from app.matching.engine.recommend import recommend
 from app.matching.model.schema import (
+    HomepageMatchAspect,
+    HomepageMatchResponse,
     MatchModelPins,
     MatchRequest,
     MatchResultResponse,
@@ -36,7 +40,7 @@ from app.matching.repository.sqlalchemy.repository import SqlAlchemyMatchingRepo
 from app.matching.service.retrieval_adapter import PINS, PROFILE, RetrievalExperiment
 from app.moderation.service.suspension import require_unsuspended
 from app.needs.service.service import NeedsService
-from app.portfolio.model.schema import InventionVersionResponse, PublicInventionResponse
+from app.portfolio.model.schema import InventionVersionResponse, PublicInventionResponse, PublicMatchPublication
 from app.portfolio.service.service import PortfolioService, lock_moderation_target, version_view
 
 
@@ -126,23 +130,26 @@ def _tkt_of(versions: list[InventionVersionResponse | PublicInventionResponse]) 
     return min(levels) if levels else None
 
 
-def _prose_of(versions: list[InventionVersionResponse | PublicInventionResponse]) -> tuple[str, ...]:
-    parts: list[str] = []
-    for version in versions:
-        parts.extend((version.title, version.summary, version.problem, version.solution))
-    return tuple(parts)
-
-
-def _invention_fields(versions: list[InventionVersionResponse | PublicInventionResponse]) -> dict[str, Any]:
+def _content_fields(
+    versions: Sequence[InventionVersionResponse | PublicInventionResponse | PublicMatchPublication],
+) -> dict[str, Any]:
     first = versions[0] if versions else None
     keywords = tuple(word for version in versions for word in version.keywords)
-    prose = _prose_of(versions)
+    prose = tuple(
+        text for version in versions for text in (version.title, version.summary, version.problem, version.solution)
+    )
     return {
         "stage": first.stage if first else None,
         "sector": first.sector if first else "",
         "keywords": keywords,
         "text_terms": extract_terms(keywords, *prose),
         "text": join_normalized_text(keywords, *prose),
+    }
+
+
+def _invention_fields(versions: list[InventionVersionResponse | PublicInventionResponse]) -> dict[str, Any]:
+    return {
+        **_content_fields(versions),
         "tkt": _tkt_of(versions),
         "facts": tuple(
             (key, fact.timing) for version in versions for fact in version.facts if (key := getattr(fact, "key", None))
@@ -153,7 +160,9 @@ def _invention_fields(versions: list[InventionVersionResponse | PublicInventionR
     }
 
 
-def preview_source(version: InventionVersionResponse | PublicInventionResponse, invention_id: UUID) -> Source:
+def preview_source(
+    version: InventionVersionResponse | PublicInventionResponse | PublicMatchPublication, invention_id: UUID
+) -> Source:
     """Build a read-only preview source from a published invention version alone (budget, form, files omitted).
 
     Args:
@@ -163,6 +172,16 @@ def preview_source(version: InventionVersionResponse | PublicInventionResponse, 
     Returns:
         Source: Engine input with money, relationship form and private files left unknown.
     """
+    if isinstance(version, PublicMatchPublication):
+        # PublicInventionResponse also omits private fact keys and evidence. Public authority claims remain scoreable.
+        fields = {
+            **_content_fields([version]),
+            "facts": (),
+            "tkt": version.tkt_level,
+            "authority": tuple(version.authority_statuses or ()),
+        }
+    else:
+        fields = _invention_fields([version])
     return Source(
         type="SUPPORT_REQUEST",
         id=str(invention_id),
@@ -173,7 +192,7 @@ def preview_source(version: InventionVersionResponse | PublicInventionResponse, 
         accepts_partial=False,
         documents={},
         invention_id=str(invention_id),
-        **_invention_fields([version]),
+        **fields,
     )
 
 
@@ -393,15 +412,89 @@ class MatchingService:
         public = await PortfolioService(self.session).public_view(invention_id)
         if public.managing_party_id == principal.active_party_id:
             return []
+        return self._rank_preview(preview_source(public, invention_id), await self._mandate_targets(principal))
+
+    async def _mandate_targets(self, principal: Principal) -> list[Target]:
         opportunities = await IntakeService(self.session).published_opportunities(principal.active_party_id)
         if not opportunities:
             return []
         names = await party_names(self.session, [principal.active_party_id])
-        partner_name = names.get(principal.active_party_id, "")
-        source = preview_source(public, invention_id)
-        results = [evaluate(source, target_of(item, partner_name)) for item in opportunities]
-        shown, excluded = rank(results)
+        return [target_of(item, names.get(principal.active_party_id, "")) for item in opportunities]
+
+    @staticmethod
+    def _rank_preview(source: Source, targets: list[Target]) -> list[MatchResultResponse]:
+        shown, excluded = rank([evaluate(source, target) for target in targets])
         return [MatchResultResponse.model_validate(item) for item in (*shown, *excluded)]
+
+    async def homepage_matches(
+        self, principal: Principal, acting_party_id: UUID | None = None, invention_ids: list[UUID] | None = None
+    ) -> list[HomepageMatchResponse]:
+        """Summarize the current investor's fit for homepage highlights or a specific page of public innovations.
+
+        Args:
+            principal (Principal): The signed-in account and its active party.
+            acting_party_id (UUID | None): Expected context for this read.
+            invention_ids (list[UUID] | None): Catalogue items in display order, or homepage highlights when omitted.
+
+        Returns:
+            list[HomepageMatchResponse]: One match per public card for a verified investor, otherwise empty.
+        """
+        if acting_party_id is not None:
+            check_context(principal, acting_party_id)
+        account = (await IdentityService(self.session, get_settings()).me(principal)).account
+        if account.persona != "mitra" or not account.email_verified or account.kind == "demo":
+            return []
+
+        portfolio = PortfolioService(self.session)
+        if invention_ids is None:
+            order = [card.id for card in await portfolio.recent_public_pages()]
+            exclude_party = None
+        else:
+            order = list(dict.fromkeys(invention_ids))
+            exclude_party = principal.active_party_id
+        if not order:
+            return []
+        publications = await portfolio.public_match_publications(order, exclude_party=exclude_party)
+        if not publications:
+            return []
+        by_id = {item.id: item for item in publications}
+        targets = await self._mandate_targets(principal)
+        result = []
+        for invention_id in order:
+            if (publication := by_id.get(invention_id)) is None:
+                continue
+            # Preserve the empty score on the investor's own homepage highlight. Catalogue batches omit it.
+            matches = (
+                []
+                if publication.managing_party_id == principal.active_party_id
+                else self._rank_preview(preview_source(publication, invention_id), targets)
+            )
+            # Keep every aspect from the same available, eligible mandate as the detail page's conservative score.
+            best = next(
+                (
+                    match
+                    for match in matches
+                    if match.eligibility == "ELIGIBLE"
+                    and match.relevant
+                    and match.availability.available
+                    and Decimal(match.fit.coverage) >= MIN_COVERAGE
+                ),
+                None,
+            )
+            result.append(
+                HomepageMatchResponse(
+                    invention_id=invention_id,
+                    match_percentage=int(Decimal(best.fit.lower)) if best else None,
+                    mandate_title=best.title if best else None,
+                    breakdown=[
+                        HomepageMatchAspect(id=aspect.id, status=aspect.status, score=aspect.score)
+                        for aspect in best.breakdown
+                    ]
+                    if best
+                    else [],
+                )
+            )
+        return result
 
 
 def _money_json(money: Money | None) -> dict[str, Any] | None:

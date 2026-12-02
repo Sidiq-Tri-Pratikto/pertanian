@@ -8,6 +8,7 @@ export type Route = {
   status?: number;
   /** Accessible name of the route's primary action, checked at 200% text. */
   primary?: string;
+  primaryRole?: 'button' | 'link';
 };
 
 /**
@@ -15,6 +16,8 @@ export type Route = {
  * screen is checked everywhere by adding one line here (spec 003 FR-005).
  */
 export const ROUTES: Route[] = [
+  { path: '/', persona: null, primary: 'Lihat semua katalog', primaryRole: 'link' },
+  { path: '/en', persona: null, primary: 'View full catalogue', primaryRole: 'link' },
   { path: '/start', persona: null, primary: 'Kirim kode' },
   { path: '/langganan', persona: null, primary: 'Berlangganan' },
   { path: '/langganan/konfirmasi?token=tidak-ada-token-ini-1234', persona: null, primary: 'Konfirmasi langganan' },

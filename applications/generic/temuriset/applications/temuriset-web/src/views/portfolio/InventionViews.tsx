@@ -135,7 +135,11 @@ export function InventionView({ me, invention, publicView, justPublished, saved 
       </div>
       {owner && invention!.published && invention!.status !== 'ARCHIVED' ? (
         <>
-          <PublicPageForm inventionId={invention!.id} actingPartyId={me.active_party_id} version={invention!.version} page={invention!.public_page ?? {}} documents={documents} />
+          <PublicPageForm
+            inventionId={invention!.id} actingPartyId={me.active_party_id} version={invention!.version}
+            page={invention!.public_page ?? {}} documents={documents}
+            publishedCreators={invention!.published.claims.filter((claim) => claim.kind === 'creator' && claim.status !== 'not_established').map((claim) => claim.subject_name)}
+          />
           <PublicUpdatesPanel inventionId={invention!.id} actingPartyId={me.active_party_id} updates={updates} pageOn={Boolean(invention!.public_page?.enabled)} />
           <InvestorDigestToggle inventionId={invention!.id} actingPartyId={me.active_party_id} version={invention!.version} enabled={Boolean(invention!.investor_digest)} />
         </>

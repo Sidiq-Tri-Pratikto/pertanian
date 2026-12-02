@@ -19,6 +19,7 @@ export function asLocale(value: string | null | undefined): Locale {
 
 /** English path segment to the Indonesian route that serves it; other segments are the same in both. */
 export const EN_TO_ID: Record<string, string> = {
+  search: 'cari',
   inventions: 'temuan',
   subscribe: 'langganan',
   confirm: 'konfirmasi',
