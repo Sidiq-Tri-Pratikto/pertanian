@@ -20,7 +20,7 @@ On a public-page-enabled innovation, show “Kabar terbaru” / “Latest update
 
 ## Following and investor access
 
-Before supplying an address, a visitor can open a labelled screenshot of a sample **single-innovation update** email. Include a readable description, a close control and a return to the follow form. Submitting an email starts confirmation for this innovation only. Offer a separate investor account action. Name the benefits in short phrases: published progress and plans, fit against an active mandate when available, and documents the innovator has shared with this investor. Account creation or verification by itself grants no file access.
+Before supplying an address, a visitor can open a labelled screenshot of a sample **single-innovation update** email. Include a readable description, a close control and a return to the follow form. Omit “(wajib)” or “(required)” suffixes from the email label and show a red inline validation message directly below the input if submitted empty or invalid. Submitting an email starts confirmation for this innovation only. Offer a separate investor account action. Name the benefits in short phrases: published progress and plans, fit against an active mandate when available, and documents the innovator has shared with this investor. Account creation or verification by itself grants no file access.
 
 ## Acceptance
 

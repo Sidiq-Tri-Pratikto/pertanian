@@ -14,7 +14,7 @@ The verification screen focuses on the six-digit code, expiry notice and resend 
 
 ## Success and recovery
 
-Accept keyboard entry, paste and mobile one-time-code autofill, including codes beginning with zero. Show the code’s ten-minute validity. Keep the visitor on this page for a wrong or expired code, with an actionable explanation and resend as appropriate. Respect the server’s retry interval. An acknowledgement that a new code was sent should disappear if a later attempt fails.
+Accept keyboard entry, paste and mobile one-time-code autofill, including codes beginning with zero. Show the code’s ten-minute validity. Keep the code label free of a “(wajib)” or “(required)” suffix, and show red inline validation directly beneath the code input when submitted empty or malformed. Keep the visitor on this page for a wrong or expired code, with an actionable explanation and resend as appropriate. Respect the server’s retry interval. An acknowledgement that a new code was sent should disappear if a later attempt fails.
 
 The edit-email control returns to the corresponding entry mode with the original destination and permitted nonsecret fields. A visitor who opens verification without an eligible handoff returns to the localized start page. Successful verification clears the handoff and resumes the validated destination or the correct persona workspace. The signup flow offers a dismissible invitation to complete the profile. A returning user signing in continues directly.
 

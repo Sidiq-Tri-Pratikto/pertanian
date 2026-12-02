@@ -14,7 +14,7 @@ The sign-in screen offers password entry alongside an email-code alternative and
 
 ## Credentials and destination
 
-Password sign-in is available to an active, verified account with a password. Use one credential-error message for an unknown address, a wrong password, an unverified account or an account using email codes only. Preserve the email after failure. Surface rate limiting and temporary service errors with a recovery action.
+Password sign-in is available to an active, verified account with a password. Keep field labels clean without “(wajib)” or “(required)” suffixes, and render red inline validation messages directly beneath each missing or invalid field on submit. Use one credential-error message for an unknown address, a wrong password, an unverified account or an account using email codes only. Preserve the email after failure. Surface rate limiting and temporary service errors with a recovery action.
 
 Choosing email code opens the sign-in route with `metode=kode`. This mode only asks for the email. A visitor who requests a code continues to the separate verification page. Both methods offer registration to someone who needs an account.
 

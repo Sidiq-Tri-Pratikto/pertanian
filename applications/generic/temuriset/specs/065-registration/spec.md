@@ -14,7 +14,7 @@ The registration screen keeps the form focused on the four fields and persona ch
 
 ## Form and handoff
 
-The name is a display name and may be shared by different people. Email is the only unique registration field. Show the password length requirement, allow pasting and support password managers. Place the primary account creation action after persona choice. Offer a separate link for people who already have an account.
+The name is a display name and may be shared by different people. Email is the only unique registration field. Show the password length requirement, allow pasting and support password managers. Keep field labels clean without visible “(wajib)” or “(required)” suffixes; on submit, highlight each empty or invalid control in red and display its inline validation message directly beneath the specific field. Place the primary account creation action after persona choice. Offer a separate link for people who already have an account.
 
 Use the interface language and browser time zone as initial preferences. A successful verification creates a personal workspace. Offer a dismissible invitation to complete the profile later in `/settings`. Institution, organization, TKT and additional profile details are optional and do not delay registration or access to the initiating action.
 
