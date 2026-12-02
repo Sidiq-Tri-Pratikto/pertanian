@@ -182,12 +182,6 @@ export function StartView({ persona, mode, returnTo, demo }: StartViewProps) {
           {signUp ? words.signIn : words.signUp}
         </Link>
       </p>
-      <p>
-        {words.newsQuestion}{' '}
-        <Link className="tr-link" href={localHref(page, '/langganan')}>
-          {words.newsLink}
-        </Link>
-      </p>
     </AuthShell>
   );
 }

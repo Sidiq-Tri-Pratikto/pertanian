@@ -7,6 +7,7 @@ import pytest
 from httpx import AsyncClient, Response
 from sqlalchemy import select
 
+from app.core import clock
 from app.core.database import get_session_factory
 from app.platform.repository.sqlalchemy.models import OutboxEventRecord
 from tests.factories.inventors import publish_invention
@@ -102,6 +103,26 @@ async def test_a_published_update_shows_on_the_page_and_is_announced_once(
     assert await _announced() == [{"invention_id": invention, "update_id": update["id"]}]
     listed = (await client.get(f"/api/v1/inventions/{invention}/updates")).json()
     assert [item["status"] for item in listed] == ["DRAFT", "PUBLISHED"]
+
+
+async def test_public_timeline_has_a_stable_order_at_the_three_update_boundary(
+    inventor: tuple[AsyncClient, str], new_client: Callable[[], AsyncClient]
+) -> None:
+    """Updates published in the same instant have a stable tie-breaker, including the third card."""
+    client, party = inventor
+    invention = await publish_invention(client, party, "F01")
+    await _page(client, party, invention)
+    ids = []
+    with clock.frozen(clock.now()):
+        for index in range(4):
+            update = await _write(client, party, invention, f"Kabar {index}", f"timeline-write-{index}")
+            assert (
+                await _act(client, party, invention, update, "publish", f"timeline-publish-{index}")
+            ).status_code == 200
+            ids.append(update["id"])
+    async with new_client() as visitor:
+        response = await visitor.get(f"/api/v1/teasers/inventions/{invention}")
+        assert [update["id"] for update in response.json()["latest_updates"]] == sorted(ids)[:3]
 
 
 async def test_an_update_cannot_be_published_without_a_public_page(inventor: tuple[AsyncClient, str]) -> None:
