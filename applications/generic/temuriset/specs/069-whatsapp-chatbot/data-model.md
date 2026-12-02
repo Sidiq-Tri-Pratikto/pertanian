@@ -34,6 +34,8 @@ Represents one WhatsApp chat thread and its conversational state.
 | `onboarding_state` | `VARCHAR(32)` | NOT NULL DEFAULT `'NEW'`; `NEW` \| `AWAITING_ACCOUNT_CHOICE` \| `AWAITING_EMAIL_CODE` \| `GUEST_ACTIVE` \| `LINKED_ACTIVE` |
 | `active_invention_id` | `UUID` | NULL; FK → `inventions.id` (`ON DELETE SET NULL`), tracks most recently discussed or alerted innovation for seamless follow-up |
 | `pending_debounce_until` | `TIMESTAMPTZ` | NULL; scheduled turn execution instant for burst coalescing |
+| `consecutive_off_topic_count` | `INTEGER` | NOT NULL DEFAULT `0`; reset to `0` on any in-scope turn |
+| `off_topic_cooldown_until` | `TIMESTAMPTZ` | NULL; when `> clock.now()`, turns are politely declined without calling the LLM |
 | `last_message_at` | `TIMESTAMPTZ` | NULL |
 | `status` | `VARCHAR(16)` | NOT NULL DEFAULT `'ACTIVE'`; `ACTIVE` \| `PAUSED` \| `BLOCKED` |
 | `version` | `INTEGER` | NOT NULL DEFAULT `1` |
@@ -234,6 +236,29 @@ Time-bounded, single-use confirmation gate for every state-changing capability (
 - `PENDING` → `DECLINED` (explicit negative reply such as `"TIDAK"` / `"BATAL"` / `"NO"`)
 - `PENDING` → `EXPIRED` (evaluated lazily on read/reply whenever `clock.now() >= expires_at`)
 - `PENDING` → `SUPERSEDED` (superseded by a newer confirmation request in the same conversation)
+
+---
+
+### 9. `whatsapp_turn_usage`
+
+Append-only operational ledger tracking per-turn execution path, LLM token spend, and rolling quota consumption across stateless workers.
+
+| Column | Type | Constraints / Notes |
+|---|---|---|
+| `id` | `UUID` | PK |
+| `conversation_id` | `UUID` | NOT NULL; FK → `whatsapp_conversations.id` (`ON DELETE CASCADE`) |
+| `turn_id` | `UUID` | NOT NULL |
+| `execution_path` | `VARCHAR(32)` | NOT NULL; `LLM_IN_SCOPE` \| `LLM_OFF_TOPIC_REFUSED` \| `FAST_PATH_ZERO_TOKEN` \| `BLOCKED_QUOTA` \| `BLOCKED_INPUT_TOO_LARGE` \| `BLOCKED_OFF_TOPIC_COOLDOWN` |
+| `model_id` | `VARCHAR(64)` | NULL when `llm_calls = 0` |
+| `llm_calls` | `INTEGER` | NOT NULL DEFAULT `0` (`>= 0`) |
+| `prompt_tokens` | `INTEGER` | NOT NULL DEFAULT `0` (`>= 0`) |
+| `completion_tokens` | `INTEGER` | NOT NULL DEFAULT `0` (`>= 0`) |
+| `total_tokens` | `INTEGER` | NOT NULL DEFAULT `0` (`>= 0`) |
+| `created_at` | `TIMESTAMPTZ` | NOT NULL |
+
+**Indexes**:
+- `ix_wa_turn_usage_conv_created` (`conversation_id`, `created_at` DESC) — fast rolling hourly/daily per-conversation turn count and token sum.
+- `ix_wa_turn_usage_global_day` (`created_at` DESC) INCLUDE (`total_tokens`, `execution_path`) — fast global daily token budget and operator status aggregation.
 
 ---
 

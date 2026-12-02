@@ -7,18 +7,19 @@
 
 Add a gated WhatsApp AI Assistant to TemuRiset following **Option B (Decoupled Dockerized WhatsApp Gateway via Webhook + REST API + Python Backend)** inside `applications/temuriset-api/app/whatsapp/`. An isolated open-source WhatsApp Web gateway container (**WAHA** primary, **OpenWA Easy API** compatible via `WhatsAppGatewayPort`) forwards inbound WhatsApp messages over an HMAC-authenticated webhook to FastAPI, which acknowledges quickly (`202 Accepted`) and hands debounced, serialized turn execution and proactive opted-in investor alerts to TemuRiset's existing PostgreSQL-backed `python -m app.worker`.
 
-Inside the worker, a provider-neutral bounded async **Agent Orchestrator** (`AgentService`) connects each investor turn to an LLM API equipped with four unified capability sources: (1) **native TemuRiset domain tools** (guest vs. registered onboarding with passwordless 6-digit email verification, public discovery, TKT readiness completeness, permission-checked document availability, and race-safe pitching meeting scheduling), (2) **explicitly allowlisted Python scripts**, (3) **progressive-disclosure Markdown skills (`SKILL.md`)**, and (4) **external MCP servers** via the official `mcp` Python SDK. Knowledge Base / RAG support is intentionally deferred, with a clean tool/MCP extension seam preserved.
+Inside the worker, a zero-token **Fast-Path & Scope/Budget Guard** (`ScopeGuardService` + `UsageService`) first handles deterministic commands (`STOP`, active `YA`/`BATAL` confirmations, 6-digit verification codes), rejects oversized inputs, and enforces hourly/daily turn limits, per-conversation and global daily token budgets, and off-topic cooldowns before any LLM call occurs. Eligible turns enter a provider-neutral bounded async **Agent Orchestrator** (`AgentService`) equipped with tier-pruned capabilities from four unified sources: (1) **native TemuRiset domain tools** (guest vs. registered onboarding with passwordless 6-digit email verification, public discovery, TKT readiness completeness, permission-checked document availability, and race-safe pitching meeting scheduling), (2) **explicitly allowlisted Python scripts**, (3) **progressive-disclosure Markdown skills (`SKILL.md`)**, and (4) **external MCP servers** via the official `mcp` Python SDK. Knowledge Base / RAG support is intentionally deferred, with a clean tool/MCP extension seam preserved.
 
 ## Technical Context
 
 **Language/Version**: Python 3.13 (`>=3.13,<3.14`, matching `applications/temuriset-api/pyproject.toml`)
 **Primary Dependencies**: Existing `fastapi`, `sqlalchemy[asyncio]`, `asyncpg`, `alembic`, `httpx`, `pydantic-settings`, `cryptography`; **1 new justified dependency**: `mcp` (official Python Model Context Protocol SDK)
 **External Sidecar Service (Optional Docker Profile)**: Open-source WhatsApp Gateway container via Docker Compose (`devlikeapro/waha` primary profile, swappable with `@open-wa/wa-automate` Easy API via `WhatsAppGatewayPort`)
-**Storage**: Existing PostgreSQL 17 (`temuriset-api`), expand-only Alembic migration (`0033_whatsapp_chatbot.py`, 8 new `whatsapp_*` tables, zero changes to existing tables); Fernet envelope encryption for JIDs and message bodies via `app/core/secret_envelope.py`
+**Storage**: Existing PostgreSQL 17 (`temuriset-api`), expand-only Alembic migration (`0033_whatsapp_chatbot.py`, 9 new `whatsapp_*` tables, zero changes to existing tables); Fernet envelope encryption for JIDs and message bodies via `app/core/secret_envelope.py`
 **Testing**: `pytest`, `pytest-asyncio`, `pytest-cov` (≥ 80% coverage gate), `ruff`, loopback contract doubles (`loopback-gateway`, `loopback-llm`, local test MCP server), `tests/integration/test_isolation.py` route registration, and failure-path privacy tests with injected fake secrets
 **Target Platform**: Linux Docker containers (`temuriset-api` API + worker + isolated WA gateway container)
 **Project Type**: Feature module (`app/whatsapp/`) inside existing FastAPI modular monolith (`applications/temuriset-api/`)
-**Performance Goals**: Webhook ack `< 500 ms` p95; single-step conversational turn `< 10 s` p95 under healthy LLM/gateway; bounded per-step timeout (`15 s` LLM, `10 s` tool/script/MCP, `45 s` total turn cap); max `5` reasoning steps per turn
+**Performance Goals**: Webhook ack `< 500 ms` p95; single-step conversational turn `< 10 s` p95 under healthy LLM/gateway; bounded per-step timeout (`15 s` LLM, `10 s` tool/script/MCP, `45 s` total turn cap); max `4` reasoning steps per turn
+**Token & Scope Guardrails**: Max `1,000` input chars/turn; rolling history cap (`6` turns / `~2,000` history tokens); `max_tokens=450` per LLM call; compact tool outputs (`2–4 KiB` domain, `4–8 KiB` scripts/MCP); auth-tier tool schema pruning; zero-LLM fast paths; per-chat caps (`20` turns/hr, `60` turns/day, `25,000` tokens/day); global circuit breaker (`500,000` tokens/day); strict TemuRiset-only topic guardrail with 15-minute cooldown after `3` consecutive off-topic refusals
 **Constraints**: Stateless API & worker instances; all I/O non-blocking (`await`, `asyncio.create_subprocess_exec`); zero Redis/message broker; default-off (`WHATSAPP_ADAPTER=off`, `LLM_ADAPTER=off`); non-root containers; Trivy HIGH/CRITICAL clean
 **Scale/Scope**: Pilot & early-production opted-in investor audience (tens to low thousands of subscribers), max 3 proactive direct alerts per subscriber per 24 hours, paced outbound gateway delivery (`1.5 s` default interval)
 
@@ -31,11 +32,13 @@ flowchart LR
     API -->|"dedup + debounce job<br/>202 Accepted"| PG[("PostgreSQL 17<br/>whatsapp_* + jobs + outbox")]
     Worker["temuriset-api worker<br/>python -m app.worker"] <-->|"FOR UPDATE SKIP LOCKED<br/>per-chat lock"| PG
     Worker -->|"REST API: typing & sendText"| Gateway
-    Worker <-->|"LlmClientPort (httpx)<br/>bounded tool loop"| LLM["LLM API<br/>(OpenAI-compatible / Gemini / Loopback)"]
-    Worker -->|"Domain Tools<br/>(policy.require)"| Domain["TemuRiset Services<br/>identity, portfolio, documents,<br/>discovery, subscriptions, pitches, scheduling"]
-    Worker -->|"ScriptRunnerPort<br/>(allowlist, shell=False)"| Scripts["Approved Python Scripts"]
-    Worker -->|"SkillLoaderPort<br/>(progressive disclosure)"| Skills["skills/*/SKILL.md"]
-    Worker <-->|"McpClientPort<br/>(official mcp SDK)"| MCP["External MCP Servers<br/>(+ Future KB MCP Seam)"]
+    Worker --> Guard["Zero-LLM Fast Paths<br/>& Scope/Token Budget Guard"]
+    Guard -->|"in-scope + within quota"| LLM["LlmClientPort (httpx)<br/>max_steps=4, max_tokens=450"]
+    Guard -->|"STOP / YA / OTP / Quota / Cooldown<br/>(0 LLM tokens)"| Gateway
+    LLM -->|"Domain Tools (tier-pruned)<br/>(policy.require)"| Domain["TemuRiset Services<br/>identity, portfolio, documents,<br/>discovery, subscriptions, pitches, scheduling"]
+    LLM -->|"ScriptRunnerPort<br/>(allowlist, shell=False)"| Scripts["Approved Python Scripts"]
+    LLM -->|"SkillLoaderPort<br/>(progressive disclosure)"| Skills["skills/*/SKILL.md"]
+    LLM <-->|"McpClientPort<br/>(official mcp SDK)"| MCP["External MCP Servers<br/>(+ Future KB MCP Seam)"]
 ```
 
 ## Constitution Check
@@ -88,17 +91,17 @@ applications/generic/temuriset/
 │   ├── .env.example                                    # Add safe default WHATSAPP_* / LLM_* / MCP_* env vars
 │   ├── pyproject.toml                                  # Add `mcp` dependency + `uv.lock`
 │   ├── migrations/versions/
-│   │   └── 0033_whatsapp_chatbot.py                    # Expand-only migration (8 whatsapp_* tables)
+│   │   └── 0033_whatsapp_chatbot.py                    # Expand-only migration (9 whatsapp_* tables)
 │   ├── app/
 │   │   ├── main.py                                     # Register whatsapp_router under /api/v1
 │   │   ├── core/
-│   │   │   ├── settings.py                             # Validated WhatsApp, LLM, Script, Skill, MCP settings
+│   │   │   ├── settings.py                             # Validated WhatsApp, LLM, Quota, Scope, Script, Skill, MCP settings
 │   │   │   └── errors/
 │   │   │       ├── codes.py                            # Register APP_WHATSAPP_*, APP_LLM_*, APP_MCP_*, APP_SCRIPT_*
 │   │   │       ├── public.py                           # Map internal codes to public envelope + ID/EN messages
 │   │   │       └── sanitize.py                         # Add phone/JID/webhook_secret redaction markers
 │   │   ├── capabilities/service/
-│   │   │   ├── configuration.py                        # Startup validation for WhatsApp/LLM/MCP adapters & keys
+│   │   │   ├── configuration.py                        # Startup validation for WhatsApp/LLM/MCP adapters, quotas & keys
 │   │   │   └── service.py                              # Expose `whatsapp-chatbot` adapter status in manifest
 │   │   ├── worker/
 │   │   │   └── __main__.py                             # Register whatsapp consumers & job handlers
@@ -106,16 +109,18 @@ applications/generic/temuriset/
 │   │       ├── __init__.py
 │   │       ├── router.py                               # Webhook POST + operator status/allowlist/announcement routes
 │   │       ├── model/
-│   │       │   ├── models.py                           # Pydantic domain models (Conversation, Link, Subscription, Tool...)
+│   │       │   ├── models.py                           # Pydantic domain models (Conversation, Link, Subscription, Usage...)
 │   │       │   └── schema.py                           # HTTP request/response & webhook payload schemas
 │   │       ├── repository/
 │   │       │   ├── base_repository.py                  # Abstract WhatsAppRepository interface
 │   │       │   └── sqlalchemy/
-│   │       │       ├── models.py                       # ORM *Record models for 8 whatsapp_* tables
+│   │       │       ├── models.py                       # ORM *Record models for 9 whatsapp_* tables
 │   │       │       └── repository.py                   # SqlAlchemyWhatsAppRepository (flush only, no commit)
 │   │       ├── service/
 │   │       │   ├── webhook_service.py                  # HMAC verification, access-mode check, dedup, debounce enqueue
-│   │       │   ├── agent_service.py                    # Bounded LLM tool-calling orchestrator + confirmation gate
+│   │       │   ├── scope_guard.py                      # Zero-LLM fast paths (STOP/YA/OTP), input cap, pre-LLM scope & cooldown
+│   │       │   ├── usage_service.py                    # Per-conversation & global hourly/daily turn & token quota enforcement
+│   │       │   ├── agent_service.py                    # Bounded LLM tool-calling orchestrator + tier tool pruning + confirmation gate
 │   │       │   ├── gateway_service.py                  # WhatsAppGatewayPort + WAHA, OpenWA, and loopback adapters + resolver
 │   │       │   ├── llm_service.py                      # LlmClientPort + OpenAI-compatible/Gemini httpx & loopback adapters + resolver
 │   │       │   ├── tool_registry.py                    # Unified ToolRegistry merging Domain, Script, Skill, MCP (+ future KB)
@@ -124,7 +129,7 @@ applications/generic/temuriset/
 │   │       │   ├── skill_service.py                    # Progressive-disclosure SKILL.md index & safe reader
 │   │       │   ├── mcp_service.py                      # Official `mcp` SDK client manager (Streamable HTTP / opt-in stdio) + resolver
 │   │       │   ├── alert_service.py                    # Proactive opted-in alerts, weekly digest, targeted announcements
-│   │       │   └── operator_service.py                 # Operator status, allowlist CRUD, targeted announcement enqueue
+│   │       │   └── operator_service.py                 # Operator status (incl. token budget), allowlist CRUD, announcements
 │   │       ├── helper/
 │   │       │   ├── formatting.py                       # WhatsApp formatting & paragraph-safe message chunking
 │   │       │   └── crypto.py                           # JID canonicalization, keyed HMAC-SHA256, Fernet envelope helper
@@ -137,6 +142,7 @@ applications/generic/temuriset/
 │   └── tests/
 │       ├── unit/whatsapp/
 │       │   ├── test_webhook_and_debounce.py
+│       │   ├── test_scope_guard_and_token_budgets.py
 │       │   ├── test_agent_loop_and_confirmations.py
 │       │   ├── test_domain_tools_disclosure.py
 │       │   ├── test_scripts_skills_mcp.py
@@ -164,10 +170,11 @@ Implementation should be split into clean, reviewable slices (or sequential task
    - Implement `WhatsAppGatewayPort` (`WahaGatewayAdapter`, `OpenWaGatewayAdapter`, `LoopbackGatewayAdapter`, `DisabledGatewayAdapter`) with a single `resolve_gateway_error()` resolver.
    - Implement `POST /api/v1/whatsapp/webhook` (HMAC verification, access-mode / allowlist check, idempotent inbound storage, debounce `whatsapp.process_turn` job scheduling).
    - Register `whatsapp.process_turn` in `app/worker/` with per-conversation row locking (`SELECT ... FOR UPDATE SKIP LOCKED`), typing indicator, message coalescing, and chunked outbound reply delivery.
-3. **Phase C — Bounded LLM Orchestrator, Scripts, Skills & MCP Client**:
-   - Implement `LlmClientPort` (`OpenAiCompatibleLlmAdapter`, `LoopbackLlmAdapter`) + `resolve_llm_error()`.
+3. **Phase C — Zero-LLM Fast Paths, Scope/Budget Guard, Bounded LLM Orchestrator, Scripts, Skills & MCP Client**:
+   - Implement `ScopeGuardService` (zero-token fast paths for `STOP`/opt-out, active `YA`/`BATAL` confirmations, pure 6-digit email verification code replies, oversized input rejection, pre-LLM jailbreak filter, and consecutive off-topic cooldown) and `UsageService` (rolling hourly/daily turn caps, per-conversation daily token cap, global daily token circuit breaker recorded in `whatsapp_turn_usage`).
+   - Implement `LlmClientPort` (`OpenAiCompatibleLlmAdapter`, `LoopbackLlmAdapter`) with `max_tokens=450` output cap, token usage reporting, and `resolve_llm_error()`.
    - Implement `SkillLoaderPort` (+ 3 built-in `SKILL.md` playbooks), `ScriptRunnerPort` (strict allowlist, `shell=False`, scrubbed env, timeout/byte cap), and `McpClientPort` (official `mcp` SDK, per-server allowlist, namespacing, timeout/byte cap).
-   - Implement `AgentService` bounded tool-calling loop (`max_steps=5`), prompt-injection data framing, `whatsapp_tool_executions` telemetry, and `whatsapp_pending_confirmations` pause/resume gate.
+   - Implement `AgentService` bounded tool-calling loop (`max_steps=4`, 6-turn / ~2,000-token history window, auth-tier tool schema pruning so guests never load registered-investor schemas, strict TemuRiset-only scope policy, prompt-injection data framing, `whatsapp_tool_executions` telemetry, and `whatsapp_pending_confirmations` pause/resume gate).
 4. **Phase D — TemuRiset Investor Domain Tools (Flow 1 & Flow 2)**:
    - Flow 1 (Onboarding & Subscriptions): `subscribe_whatsapp_public`, `manage_whatsapp_subscription`, `start_whatsapp_account_link`, `complete_whatsapp_account_link` (passwordless 6-digit email verification via `IdentityService`).
    - Flow 2 (Concierge Q&A & Scheduling): `search_public_innovations`, `get_innovation_details`, `get_innovation_tkt_readiness`, `get_innovation_documents` (enforcing `policy.require` + `document_grants`), `get_pitch_schedule_context`, `propose_meeting_slots`, `accept_meeting_slot` (enforcing explicit confirmation + `Idempotency-Key` + `expected_version` through `SchedulingService`).
@@ -191,6 +198,9 @@ Implementation should be split into clean, reviewable slices (or sequential task
 | `APP-SCRIPT-DENIED` | `FORBIDDEN` | 403 | No | Unregistered script ID or invalid parameter schema |
 | `APP-SCRIPT-FAILED` | `TOOL_EXECUTION_FAILED` | 502 | No | Approved script non-zero exit or timeout |
 | `APP-CONFIRMATION-EXPIRED` | `CONFIRMATION_EXPIRED` | 409 | No | Expired, used, or superseded confirmation |
+| `APP-WHATSAPP-QUOTA-EXCEEDED` | `RATE_LIMITED` | 429 | Yes (`retry_after_seconds=3600, max_attempts=1`) | Per-conversation turn/token cap or global daily token budget reached |
+| `APP-WHATSAPP-INPUT-TOO-LARGE` | `VALIDATION_FAILED` | 422 | No | Coalesced inbound message exceeds `WHATSAPP_MAX_INPUT_CHARS` |
+| `APP-WHATSAPP-OFF-TOPIC-COOLDOWN` | `RATE_LIMITED` | 429 | Yes (`retry_after_seconds=900, max_attempts=1`) | Repeated consecutive off-topic prompts triggered temporary cooldown |
 
 ### Four Single-Point Resolvers (Rule 008 / EH-03)
 
@@ -204,7 +214,7 @@ Implementation should be split into clean, reviewable slices (or sequential task
 - Default profile (`WHATSAPP_ADAPTER=off`, `LLM_ADAPTER=off`) requires zero secrets and preserves existing startup behavior across all 3 compositions (`generic-base`, `generic-with-review`, `project-support-only`).
 - `WHATSAPP_ADAPTER=loopback-gateway` and `LLM_ADAPTER=loopback-llm` are allowed **only** when `ENVIRONMENT=development` and require literal loopback URLs (`127.0.0.1` / `[::1]`).
 - Any non-`off` WhatsApp adapter requires: valid `WHATSAPP_WEBHOOK_SECRET` (≥ 32 chars), valid `WHATSAPP_ENVELOPE_KEY` (dedicated Fernet key distinct from `EMAIL_ENVELOPE_KEY` and `CALENDAR_ENVELOPE_KEY`), and explicit `WHATSAPP_ACCESS_MODE` (`allowlist` | `open_investor_intake`).
-- Any non-`off` LLM adapter requires explicit model identifier (`LLM_MODEL_ID`), non-secret model metadata, finite timeout (`1 <= LLM_TIMEOUT_SECONDS <= 60`), and `1 <= WHATSAPP_MAX_AGENT_STEPS <= 10`.
+- Any non-`off` LLM adapter requires explicit model identifier (`LLM_MODEL_ID`), non-secret model metadata, finite timeout (`1 <= LLM_TIMEOUT_SECONDS <= 60`), `1 <= WHATSAPP_MAX_AGENT_STEPS <= 6`, positive output cap (`64 <= LLM_MAX_OUTPUT_TOKENS <= 1024`, default `450`), positive input cap (`100 <= WHATSAPP_MAX_INPUT_CHARS <= 2000`, default `1000`), positive history caps (`1 <= WHATSAPP_HISTORY_MAX_TURNS <= 10`, default `6`), and positive integer hourly/daily turn & token quotas (`WHATSAPP_MAX_TURNS_PER_HOUR`, `WHATSAPP_MAX_TURNS_PER_DAY`, `WHATSAPP_MAX_TOKENS_PER_CONVERSATION_DAY`, `WHATSAPP_MAX_TOKENS_GLOBAL_DAY`).
 - MCP servers configured via `MCP_SERVERS_JSON` (read from env, never published in capability manifest) are validated at startup: every server must declare an explicit `allowed_tools` list, finite timeout, and transport (`streamable_http` or `stdio`, with `stdio` refused outside explicitly permitted environments unless pinned to an allowlisted executable).
 
 ## Evidence & Verification Plan
@@ -213,6 +223,7 @@ Implementation is complete only when all of the following pass with recorded out
 
 1. **Unit tests (`tests/unit/whatsapp/`)**:
    - Webhook HMAC validation (valid, missing, tampered, replay deduplication, burst debouncing).
+   - Scope guard & token budgets (`test_scope_guard_and_token_budgets.py`): zero-LLM fast paths (`STOP`, active `YA`/`BATAL` confirmation, pure 6-digit OTP reply, oversized input > `1,000` chars) assert `llm_client.call_count == 0`; auth-tier tool pruning asserts guests never send registered-investor tool schemas to the LLM; off-topic refusal increments consecutive counter and trips zero-LLM cooldown after 3 consecutive refusals; per-conversation hourly/daily turn caps, per-conversation daily token cap, and global daily token circuit breaker block further LLM calls while keeping `STOP` functional.
    - Agent loop (multi-step tool chaining, skill progressive disclosure, script allowlist & env scrubbing, MCP namespacing & timeout, `max_steps` stop, prompt-injection data framing).
    - Domain disclosure rules (guest public-only vs. registered investor; TKT `null` → `"Belum ditentukan"`; document grant present vs. absent vs. revoked; pitch scheduling on approved vs. unapproved pitch; explicit confirmation pause, expiry, and idempotent replay).
    - Proactive alerts (live visibility recheck, opt-out suppression, 3/24h cap, unique delivery deduplication, demo labelling).
@@ -233,4 +244,4 @@ Implementation is complete only when all of the following pass with recorded out
 |---|---|---|
 | Isolated Docker WhatsApp Gateway service (WAHA / OpenWA) | WhatsApp Web protocol requires a persistent Node/browser or WebSocket session separated from Python HTTP/worker lifecycles. | Embedding a browser/WhatsApp client inside `temuriset-api` would break Python-only image hygiene, bloat RAM, drop WA sessions on every API deploy, and risk Trivy vulnerabilities. |
 | Official `mcp` Python SDK (`pyproject.toml`) | Required to connect cleanly to external MCP servers (`Streamable HTTP` / `stdio`) for tool discovery and execution. | Hand-rolling MCP session negotiation and JSON-RPC transport over raw `httpx` is brittle and duplicates standard protocol handling. |
-| 8 dedicated `whatsapp_*` tables | Separates encrypted channel state, account links, subscriptions, deduplication, audit telemetry, and single-use action confirmations without mutating any existing TemuRiset table. | Storing WhatsApp state on existing tables would break expand-only migration compatibility (`temuriset-migration-compat.yml`) and couple core web entities to a gated optional channel. |
+| 9 dedicated `whatsapp_*` tables | Separates encrypted channel state, account links, subscriptions, deduplication, audit telemetry, token-budget ledger, and single-use action confirmations without mutating any existing TemuRiset table. | Storing WhatsApp state on existing tables would break expand-only migration compatibility (`temuriset-migration-compat.yml`) and couple core web entities to a gated optional channel. |

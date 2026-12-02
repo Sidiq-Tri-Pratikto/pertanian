@@ -30,17 +30,40 @@ Abstracts outbound messaging and presence so the Dockerized gateway can be swapp
 
 ### 1.2 `LlmClientPort` (`app/whatsapp/service/llm_service.py`)
 
-Provider-neutral async interface supporting multi-step function/tool calling.
+Provider-neutral async interface supporting multi-step function/tool calling with strict token caps and usage accounting.
 
-- `async def complete(self, *, messages: Sequence[LlmMessage], tools: Sequence[ToolSchema], temperature: float = 0.2, timeout_seconds: float = 15.0) -> LlmCompletion`
+- `async def complete(self, *, messages: Sequence[LlmMessage], tools: Sequence[ToolSchema], temperature: float = 0.2, max_tokens: int = 450, timeout_seconds: float = 15.0) -> LlmCompletion`
 - `LlmCompletion` returns:
   - `text: str | None` (assistant final reply when no tool calls remain)
   - `tool_calls: tuple[LlmToolCall, ...]` (each with `call_id`, `name`, `arguments: dict[str, Any]`)
+  - `usage: TokenUsage` (`prompt_tokens: int`, `completion_tokens: int`, `total_tokens: int`; persisted into `whatsapp_turn_usage`)
   - `model_id: str`, `model_version: str` (from trusted configuration / response metadata)
   - `finish_reason: Literal["stop", "tool_calls", "length", "content_filter"]`
 - Failures map through one resolver `resolve_llm_error(raw_error)`:
   - Timeout / HTTP 429 / HTTP 5xx → `APP-LLM-UNAVAILABLE` (at most 1 bounded retry with short backoff)
   - Malformed tool call JSON / unknown schema → `APP-LLM-REFUSED` (no retry)
+
+---
+
+### 1.2b `ScopeGuardService` & `UsageService` (`app/whatsapp/service/scope_guard.py`, `usage_service.py`)
+
+Runs **before** `LlmClientPort` on every turn to guarantee predictable token costs and strict TemuRiset query scoping:
+
+1. **Zero-LLM Fast Paths (0 tokens, always evaluated first)**:
+   - Exact opt-out (`STOP`, `BERHENTI`, `BERHENTI LANGGANAN`, `UNSUBSCRIBE`) → deactivates active WhatsApp subscriptions immediately (works even when token quotas are exhausted).
+   - Active pending confirmation (`whatsapp_pending_confirmations.status == 'PENDING'`): exact `"YA"`/`"KONFIRMASI"`/`"YES"` executes the pinned idempotent action; `"TIDAK"`/`"BATAL"`/`"NO"` declines it.
+   - Active email verification (`onboarding_state == 'AWAITING_EMAIL_CODE'`): pure 6-digit numeric reply (`^\d{6}$`) invokes `complete_whatsapp_account_link` directly.
+   - Unsupported media (`message_type == 'UNSUPPORTED_MEDIA'`) → polite text-only notice.
+2. **Pre-LLM Input, Cooldown & Quota Checks (0 tokens)**:
+   - Coalesced turn length `> WHATSAPP_MAX_INPUT_CHARS` (default `1,000`) → polite shorten-message reply (`BLOCKED_INPUT_TOO_LARGE`).
+   - Active `off_topic_cooldown_until > clock.now()` → concise TemuRiset-scope reminder (`BLOCKED_OFF_TOPIC_COOLDOWN`).
+   - Obvious jailbreak / prompt-extraction probes → immediate concise refusal + increments `consecutive_off_topic_count`.
+   - Rolling quota check via `UsageService`: enforces `WHATSAPP_MAX_TURNS_PER_HOUR` (`20`), `WHATSAPP_MAX_TURNS_PER_DAY` (`60`), `WHATSAPP_MAX_TOKENS_PER_CONVERSATION_DAY` (`25,000`), and `WHATSAPP_MAX_TOKENS_GLOBAL_DAY` (`500,000`) → polite two-clause limit notice (`BLOCKED_QUOTA`).
+3. **In-Loop Prompt & Payload Budgets**:
+   - **Auth-tier tool pruning**: `ToolRegistry.schemas_for(tier)` exposes ONLY `PUBLIC` tool schemas to guests/unlinked chats; registered-only tools, scripts, and MCP schemas are omitted entirely for guests.
+   - **Rolling history trim**: At most `WHATSAPP_HISTORY_MAX_TURNS` (`6`) recent turns capped at `~2,000` tokens; structured `active_invention_id` and `onboarding_state` travel in a compact system header.
+   - **Compact tool result cap**: Domain tools return projected summaries (`≤ 4 KiB`); scripts and MCP results truncate cleanly at `≤ 8 KiB`.
+   - **Strict system-prompt scope refusal**: Assistant must serve only TemuRiset discovery, onboarding/subscription, TKT/documents, pitching scheduling, and registered TemuRiset capabilities; off-topic prompts return a brief fixed refusal (`LLM_OFF_TOPIC_REFUSED`), incrementing `consecutive_off_topic_count` (tripping a 15-minute cooldown after 3 consecutive refusals).
 
 ---
 
@@ -66,7 +89,7 @@ All four capability sources register uniform `ToolDefinition(name, source, descr
 #### `McpClientPort` (`app/whatsapp/service/mcp_service.py`)
 - Uses official Python `mcp` SDK (`ClientSession`, `streamablehttp_client`, optional `stdio_client` when explicitly allowed).
 - `async def list_allowed_tools() -> tuple[ToolDefinition, ...]` — discovers tools per configured server, filters strictly against `server.allowed_tools`, namespaces as `mcp__{server_id}__{tool_name}`, defaults `side_effect="MUTATING"` unless explicitly listed in `server.read_only_tools`.
-- `async def call_tool(server_id: str, tool_name: str, arguments: dict[str, Any], timeout_seconds: float) -> dict[str, Any]` — enforces timeout and `16 KiB` result truncation; wraps errors via `resolve_mcp_error()`.
+- `async def call_tool(server_id: str, tool_name: str, arguments: dict[str, Any], timeout_seconds: float) -> dict[str, Any]` — enforces timeout and `8 KiB` result truncation; wraps errors via `resolve_mcp_error()`.
 
 #### Future Knowledge Base Extension Seam (`FR-018`)
 - Deferred from Spec 069. When implemented in a follow-up spec, a `search_knowledge_base` tool attaches either as a `DOMAIN` tool or as a configured `MCP` server (`mcp__kb__search`) through `ToolRegistry` with zero changes to `AgentService`, `webhook_service.py`, or `WhatsAppGatewayPort`.

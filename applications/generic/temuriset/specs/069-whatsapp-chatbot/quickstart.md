@@ -82,12 +82,21 @@ WHATSAPP_WEBHOOK_SECRET=<random-32-plus-char-secret>
 WHATSAPP_ENVELOPE_KEY=<generated-fernet-key>
 WHATSAPP_ACCESS_MODE=allowlist
 WHATSAPP_DEBOUNCE_SECONDS=2
-WHATSAPP_MAX_AGENT_STEPS=5
+WHATSAPP_MAX_AGENT_STEPS=4
+WHATSAPP_MAX_INPUT_CHARS=1000
+WHATSAPP_HISTORY_MAX_TURNS=6
+WHATSAPP_MAX_TURNS_PER_HOUR=20
+WHATSAPP_MAX_TURNS_PER_DAY=60
+WHATSAPP_MAX_TOKENS_PER_CONVERSATION_DAY=25000
+WHATSAPP_MAX_TOKENS_GLOBAL_DAY=500000
+WHATSAPP_OFF_TOPIC_MAX_STREAK=3
+WHATSAPP_OFF_TOPIC_COOLDOWN_SECONDS=900
 
 LLM_ADAPTER=openai-compatible
 LLM_API_BASE_URL=<provider-endpoint>
 LLM_API_KEY=<provider-api-key>
 LLM_MODEL_ID=<model-id>
+LLM_MAX_OUTPUT_TOKENS=450
 LLM_TIMEOUT_SECONDS=15
 ```
 
@@ -123,4 +132,8 @@ make worker
    - Reply `"Kelengkapan TKT-nya gimana?"` → verify declared TKT level, note, and evidence presence (or `"Belum ditentukan"` if undeclared).
    - Reply `"Ada dokumen apa aja yang bisa saya lihat?"` → verify strict grant enforcement (authenticated web link if granted; safe public summary + pitch guidance if not granted).
    - On an approved pitch, reply `"Jadwalin pitching Kamis jam 10 atau Jumat jam 14 WIB"` → verify the bot summarizes slots in WIB and waits for explicit `"YA"` confirmation before creating the race-safe proposal in `SchedulingService`.
-5. **Opt-out check**: Reply `"STOP"` → verify immediate unsubscription and zero subsequent proactive updates.
+5. **Scope & token-limit checks**:
+   - Send an off-topic prompt (e.g., `"Tolong buatkan kode sorting Python"` or `"Buatkan puisi tentang hujan"`) → verify the bot invokes no tools and replies concisely declining off-topic requests while listing supported TemuRiset topics; repeating 3 consecutive off-topic prompts triggers the zero-LLM cooldown.
+   - Send a paste message exceeding `1,000` characters → verify polite shorten-message refusal with `llm_calls = 0` in `whatsapp_turn_usage`.
+   - Call `GET /api/v1/whatsapp/status` → verify `daily_usage` shows updated token spend, zero-token fast-path count, and off-topic refusal count.
+6. **Opt-out check (zero-LLM fast path)**: Reply `"STOP"` → verify immediate unsubscription (`llm_calls = 0`) and zero subsequent proactive updates, even if daily token quota is exhausted.

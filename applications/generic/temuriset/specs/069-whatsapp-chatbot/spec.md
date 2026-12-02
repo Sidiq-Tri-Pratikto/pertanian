@@ -93,21 +93,23 @@ A registered investor tells the assistant on WhatsApp that they want to schedule
 
 ---
 
-### User Story 5 - Access Governance, Privacy Safeguards, and Graceful Degradation (Priority: P3)
+### User Story 5 - Access Governance, Query Scope & Token Controls, Privacy Safeguards, and Graceful Degradation (Priority: P3)
 
-Operators control whether the WhatsApp assistant is enabled, enforce sender safety controls, monitor gateway and provider readiness without viewing private messages or secrets, and rely on deterministic fallback replies when any external dependency fails.
+Operators control whether the WhatsApp assistant is enabled, restrict conversations strictly to TemuRiset-related queries, enforce hard usage and token budgets so model costs stay predictable, monitor gateway and budget readiness without viewing private messages or secrets, and rely on deterministic fallback replies when any external dependency fails.
 
-**Why this priority**: Connecting an AI model, domain tools, scripts, and external providers to WhatsApp requires strict security boundaries, predictable failure handling, and zero secret/PII leakage before pilot deployment.
+**Why this priority**: Connecting an AI model, domain tools, scripts, and external providers to WhatsApp creates cost, abuse, and security risks; strict topic boundaries, token caps, and predictable failure handling are essential before pilot deployment.
 
-**Independent Test**: Verify default-off behavior, reject forged inbound webhook payloads, exercise allowlist enforcement in restricted mode, simulate model timeout, gateway outage, malformed tool call, and external provider failure, and confirm every failure produces a sanitized diagnostic record and a safe two-clause user reply with zero leaked synthetic secrets.
+**Independent Test**: Verify default-off behavior, reject forged inbound webhook payloads, exercise allowlist enforcement in restricted mode, send off-topic general-purpose prompts and oversized inputs, trigger exact control commands (`STOP`, confirmation `YA`, 6-digit code) verifying zero model calls, exhaust a test conversation's token/turn quota, and simulate dependency failures confirming sanitized diagnostics and zero leaked synthetic secrets.
 
 **Acceptance Scenarios**:
 
 1. **Given** the WhatsApp assistant feature is disabled (default configuration), **When** inbound events arrive or status is checked, **Then** no external model, script, or tool calls occur and the assistant reports itself as disabled.
 2. **Given** an inbound webhook request fails authenticity verification, **When** received, **Then** it is rejected immediately before parsing message contents or persisting conversation state.
 3. **Given** an operator configures restricted sender allowlist mode (e.g., pilot/staging), **When** a message arrives from a non-allowlisted number or group, **Then** the model and tools are never invoked and the blocked event is recorded with sanitized metadata.
-4. **Given** the language model provider times out, an external tool provider is unreachable, or the reasoning loop hits its maximum step limit, **When** bounded retries are exhausted, **Then** the assistant records one sanitized failure record with a traceable reference identifier and sends a calm two-clause fallback reply in the conversation language without exposing status codes, vendor names, or stack traces.
-5. **Given** an authorized operator checks assistant status, **When** queried, **Then** the status view reports gateway connectivity, model adapter mode, registered tool/skill/external-provider counts, and active subscription counts without exposing secrets, verification codes, phone numbers, or raw message contents.
+4. **Given** a sender submits an out-of-scope general-purpose prompt (such as coding homework, creative writing, arbitrary translation, trivia, or jailbreak attempts), **When** evaluated, **Then** the assistant invokes no tools and replies concisely declining the request while summarizing the supported TemuRiset topics; repeated consecutive off-topic attempts trigger a temporary cooldown handled without calling the language model.
+5. **Given** a sender sends a deterministic control reply (such as `"STOP"`, an explicit `"YA"`/`"BATAL"` confirmation reply, or a pure six-digit verification code during email verification), an oversized message exceeding the per-turn character limit, or a message after exhausting their hourly/daily turn or token quota (or the global daily token budget), **When** processed, **Then** the system handles or politely refuses the message with **zero** language model calls.
+6. **Given** the language model provider times out, an external tool provider is unreachable, or the reasoning loop hits its maximum step limit, **When** bounded retries are exhausted, **Then** the assistant records one sanitized failure record with a traceable reference identifier and sends a calm two-clause fallback reply in the conversation language without exposing status codes, vendor names, or stack traces.
+7. **Given** an authorized operator checks assistant status, **When** queried, **Then** the status view reports gateway connectivity, model adapter mode, registered tool/skill/external-provider counts, active subscription counts, and aggregated daily token budget utilization without exposing secrets, verification codes, phone numbers, or raw message contents.
 
 ---
 
@@ -122,6 +124,9 @@ Operators control whether the WhatsApp assistant is enabled, enforce sender safe
 - **Long responses exceeding WhatsApp readability**: Replies exceeding comfortable WhatsApp message length MUST be split cleanly at paragraph or sentence boundaries into ordered messages.
 - **Prompt injection in user input, innovation text, scripts, or external tools**: Embedded instructions inside any user message or retrieved tool/script/external-provider payload MUST be treated strictly as untrusted data and MUST NEVER bypass authorization, leak private documents, or invoke unauthorized actions.
 - **Demo data honesty**: When operating in a demonstration deployment, proactive updates and search responses MUST clearly label demonstration innovations as demo data.
+- **Oversized paste messages or spam bursts**: Inbound turns exceeding the maximum allowed message length MUST be refused politely before invoking the language model, asking the sender to send a shorter, focused question.
+- **Off-topic / general-purpose chatbot abuse**: Users attempting to use the TemuRiset WhatsApp assistant as a general-purpose AI (coding help, essays, arbitrary translations, trivia, roleplay, or jailbreak prompts) MUST receive a short standardized refusal listing supported TemuRiset actions, and repeated consecutive off-topic attempts MUST enter a temporary cooldown handled without invoking the model.
+- **Per-user or global daily token budget exhaustion**: When a conversation reaches its hourly/daily turn limit or daily token budget—or when the deployment reaches its global daily token circuit breaker—subsequent turns requiring the model MUST receive a calm two-clause limit notice pointing to the TemuRiset web portal or next reset window without making further model calls; deterministic opt-out (`STOP`) MUST continue working even when token budgets are exhausted.
 - **Out-of-scope product requests**: Requests for investment advice, automated valuation, money handling, legal ownership or patentability assessment, or unsolicited bulk outreach MUST be politely declined in accordance with TemuRiset product boundaries.
 
 ## Requirements *(mandatory)*
@@ -158,11 +163,15 @@ Operators control whether the WhatsApp assistant is enabled, enforce sender safe
 - **FR-017**: System MUST support four unified capability sources under one registry: (a) native TemuRiset domain tools, (b) explicitly allowlisted automation scripts with validated inputs, timeouts, and output caps (no arbitrary command execution), (c) on-demand instructional skills loaded via progressive disclosure, and (d) configured external capability providers (Model Context Protocol servers) with per-provider allowlists and timeouts.
 - **FR-018**: System MUST keep the capability registry extensible so a future Knowledge Base search tool or external Knowledge Base capability provider plugs in without redesigning the gateway boundary, conversation state, or orchestration loop.
 
-#### Safety, Confirmation, Reliability & Observability
+#### Safety, Query Scope, Token Budgets, Reliability & Observability
 
 - **FR-019**: System MUST classify every capability as read-only or state-changing; every consequential state-changing action (including creating/accepting meeting proposals, unsubscribing/changing account links when ambiguous, or invoking mutating external tools) MUST pause for explicit, time-bounded, single-use sender confirmation and execute idempotently.
 - **FR-020**: System MUST treat all user input, retrieved domain text, script output, and external provider output as untrusted data, MUST sanitize all diagnostics/logs to exclude credentials, tokens, verification codes, phone numbers, and raw message text, and MUST normalize dependency failures into stable error codes with bounded retries and safe two-clause user fallback replies.
-- **FR-021**: System MUST provide authorized operators with allowlist/access-mode management, targeted subscriber update dispatch controls, and a sanitized operational health/status view without exposing secrets or private conversations.
+- **FR-021**: System MUST provide authorized operators with allowlist/access-mode management, targeted subscriber update dispatch controls, and a sanitized operational health/status view (including aggregated daily token-budget utilization and off-topic refusal counts) without exposing secrets or private conversations.
+- **FR-022**: System MUST strictly restrict served queries and prompts to TemuRiset's permitted domain scope: (a) discovering published innovations and public updates, (b) WhatsApp subscription onboarding, topic management, opt-out, and investor account linking, (c) TKT readiness completeness and authorized document inquiries, (d) pitching and meeting scheduling guidance/actions, and (e) TemuRiset usage guidance and explicitly registered workflow capabilities. All general-purpose or off-topic prompts (such as arbitrary coding, essay writing, unrelated translation, trivia, or jailbreaks) MUST be refused concisely without invoking tools, and repeated consecutive off-topic attempts MUST trigger a temporary cooldown handled without invoking the model.
+- **FR-023**: System MUST handle deterministic control flows without invoking the language model (zero token consumption), including explicit opt-out commands (`STOP` / `Berhenti langganan`), explicit confirmation/cancellation replies (`YA` / `BATAL`) when a pending confirmation is active, pure six-digit verification code replies during active email verification, oversized-message rejections, unsupported-media notices, and quota/cooldown refusals.
+- **FR-024**: System MUST enforce strict token-efficiency caps on every model interaction: a maximum inbound text length per logical turn, a bounded rolling conversation history window (capped by both turn count and character/token budget), a concise per-reply output length cap, compact capability result payloads, tight reasoning step caps, progressive disclosure for skills, and tier-scoped capability exposure (guests MUST NOT have registered-only capability schemas loaded into model prompts).
+- **FR-025**: System MUST enforce rolling per-conversation turn limits (hourly and daily), per-conversation daily token budgets, and a global daily token circuit breaker across all conversations; once any limit is reached, further model-dependent requests MUST fail closed with a polite two-clause notice while keeping zero-token opt-out commands operational.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -174,6 +183,7 @@ Operators control whether the WhatsApp assistant is enabled, enforce sender safe
 - **WhatsApp Message**: Represents an inbound or outbound message linked to a conversation, storing gateway external message identifier (unique per gateway session for deduplication), direction, bounded text payload, processing/delivery state, and trace reference.
 - **Tool Execution Record**: Auditable record of each native tool, script, skill, or external capability invocation within a turn, capturing source category, capability name, sanitized argument summary, outcome, latency, and error reference.
 - **Pending Action Confirmation**: Single-use, time-bounded confirmation record created before executing any state-changing capability (such as meeting scheduling), storing intended action summary, hashed confirmation token, target resource version/idempotency seed, expiry timestamp, and status (`PENDING`, `CONFIRMED`, `DECLINED`, `EXPIRED`).
+- **Turn Usage & Budget Record**: Append-only operational ledger recording per-turn execution path (model in-scope, off-topic refused, zero-token fast path, quota blocked, or cooldown blocked), input/output/total token counts, and rolling consumption windows used to enforce per-conversation and global cost limits.
 
 ### Assumptions & Out of Scope
 
@@ -182,7 +192,7 @@ Operators control whether the WhatsApp assistant is enabled, enforce sender safe
 - Initial deployment uses an open-source WhatsApp Web gateway isolated as a separate service on a dedicated TemuRiset assistant phone number, strictly for opted-in investor interactions and pilot/internal use (never unsolicited mass outreach).
 - Phase 1 handles text-based WhatsApp conversations; voice notes, images, and uploaded files receive a polite text-only notice.
 - Existing TemuRiset identity verification, portfolio readiness, document-disclosure, subscription, and meeting-scheduling rules remain the single source of truth; the WhatsApp assistant never re-implements domain rules.
-- Conversation memory uses a bounded rolling window (default: last 10 turns or configured character budget) plus explicit active innovation reference.
+- Conversation memory uses a tightly bounded rolling window (default: last 6 turns within a strict character/token budget) plus explicit active innovation reference to keep model cost low and predictable.
 
 #### Out of Scope (Deferred)
 
@@ -203,3 +213,4 @@ Operators control whether the WhatsApp assistant is enabled, enforce sender safe
 - **SC-005**: 100% of confirmed WhatsApp meeting proposals and slot acceptances obey TemuRiset's race-safe booking rules with zero double-bookings under concurrent retries and zero unconfirmed state-changing tool executions.
 - **SC-006**: Inbound webhook acknowledgment completes in under 500 milliseconds at the 95th percentile by decoupling model and tool execution from webhook receipt, and standard single-step investor replies complete within 10 seconds at the 95th percentile under healthy dependency conditions.
 - **SC-007**: 100% of simulated failure paths (model timeout, gateway outage, malformed tool output, external provider failure, booking conflict, expired confirmation, step-limit exhaustion) produce sanitized failure records and actionable two-clause fallback replies, and every user story passes end-to-end in local/CI environments using local test doubles with zero external network traffic.
+- **SC-008**: 100% of out-of-scope general-purpose prompts are declined concisely without invoking any tool; 100% of deterministic control commands (`STOP`, active confirmations, 6-digit verification codes), oversized inputs, off-topic cooldown turns, and quota-exceeded turns consume zero language model tokens; and neither a single conversation nor the whole deployment can exceed its configured daily token cap.

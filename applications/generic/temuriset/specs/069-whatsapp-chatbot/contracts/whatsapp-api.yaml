@@ -329,6 +329,7 @@ components:
         - capabilities
         - mcp_servers
         - active_subscriptions
+        - daily_usage
       properties:
         whatsapp_adapter:
           type: string
@@ -376,6 +377,30 @@ components:
               type: integer
             registered_investor:
               type: integer
+        daily_usage:
+          type: object
+          required:
+            - global_tokens_used_today
+            - global_daily_token_limit
+            - zero_token_fast_path_turns_today
+            - off_topic_refusals_today
+            - quota_blocked_turns_today
+          properties:
+            global_tokens_used_today:
+              type: integer
+              minimum: 0
+            global_daily_token_limit:
+              type: integer
+              minimum: 1
+            zero_token_fast_path_turns_today:
+              type: integer
+              minimum: 0
+            off_topic_refusals_today:
+              type: integer
+              minimum: 0
+            quota_blocked_turns_today:
+              type: integer
+              minimum: 0
 
     CreateAllowlistEntryRequest:
       type: object
