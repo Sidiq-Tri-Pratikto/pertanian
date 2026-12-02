@@ -19,6 +19,8 @@ export const ROUTES: Route[] = [
   { path: '/', persona: null, primary: 'Lihat semua katalog', primaryRole: 'link' },
   { path: '/en', persona: null, primary: 'View full catalogue', primaryRole: 'link' },
   { path: '/start', persona: null, primary: 'Kirim kode' },
+  { path: '/cari', persona: null, primary: 'Cari' },
+  { path: '/en/search?q=innovation', persona: null, primary: 'Search' },
   { path: '/langganan', persona: null, primary: 'Berlangganan' },
   { path: '/langganan/konfirmasi?token=tidak-ada-token-ini-1234', persona: null, primary: 'Konfirmasi langganan' },
   { path: '/temuan/00000000-0000-4000-8000-000000000000', persona: null, status: 404 },
