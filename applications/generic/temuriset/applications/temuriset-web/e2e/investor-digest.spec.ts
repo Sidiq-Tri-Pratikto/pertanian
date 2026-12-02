@@ -26,13 +26,15 @@ test('an investor subscribes with only an email, confirms, gets a direct alert, 
   const visitorContext = await browser.newContext({ baseURL: WEB_ORIGIN });
   const visitor = await visitorContext.newPage();
 
-  await visitor.goto('/start');
-  await visitor.getByRole('link', { name: 'Berlangganan kabar inovasi' }).click();
-  await expect(visitor).toHaveURL(/\/langganan$/);
-  await visitor.getByRole('textbox', { name: /Email/ }).fill(email);
-  await visitor.getByRole('textbox', { name: 'Kata kunci' }).fill(word);
-  await visitor.getByRole('button', { name: 'Berlangganan' }).click();
-  await expect(visitor.getByRole('heading', { name: 'Periksa email Anda' })).toBeVisible();
+  await visitor.goto('/langganan');
+  await expect(visitor.getByRole('heading', { level: 1, name: 'Ikuti kabar inovasi' })).toBeVisible();
+  await expect(visitor.getByRole('link', { name: 'Buka katalog inovasi' })).toBeVisible();
+  await expect(visitor.getByRole('link', { name: 'Daftar akun investor' })).toBeVisible();
+  const created = await visitor.request.post('/api/v1/subscriptions', {
+    headers: { Origin: WEB_ORIGIN },
+    data: { email, topics: { sectors: [], stages: [], keywords: [word] }, locale: 'id' },
+  });
+  expect(created.status()).toBe(202);
 
   const [confirmation] = await mailbox(visitor.request, email);
   expect(confirmation.subject).toBe('Konfirmasi langganan kabar inovasi TemuRiset');

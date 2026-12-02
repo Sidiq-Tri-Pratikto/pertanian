@@ -1,99 +1,64 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useSyncExternalStore, type FormEvent } from 'react';
 
-import { ApiError } from '@/api/errors';
-import { Button } from '@/components/tr/Button';
-import { ErrorSummary } from '@/components/tr/ErrorSummary';
-import { Status } from '@/components/tr/Status';
-import { TextField } from '@/components/tr/TextField';
-import { hasTopics, keywordsOf, subscribe, type Topics } from '@/features/subscriptions/api';
-import { TopicsFields } from '@/features/subscriptions/TopicsFields';
-import { AuthShell } from '@/views/AuthShell';
-import { carriedEmail, forgetEmail, subscribeNever } from '@/features/i18n/carry';
+import { Icon } from '@/components/tr/Icon';
 import { useLocale, useMessages } from '@/features/i18n/LocaleProvider';
 import { localHref } from '@/features/i18n/locale';
+import { EmailExample } from '@/features/subscriptions/EmailExample';
+import { PublicNav } from '@/views/public-journey/PublicNav';
+import styles from './subscribe.module.css';
 
-/** Quick subscription for investors: an email and topics, nothing else. Details need a normal signup. */
+/**
+ * Focused email-update guidance: guest email subscriptions follow individual innovations from their public pages,
+ * while investors tracking new innovations broadly create an account.
+ */
 export function SubscribeView() {
   const page = useLocale();
   const messages = useMessages();
   const words = messages.subscribe;
-  // An email typed before switching language starts the field.
-  const carried = useSyncExternalStore(subscribeNever, carriedEmail, () => '');
-  const [typedEmail, setEmail] = useState<string | null>(null);
-  const email = typedEmail ?? carried;
-  const [topics, setTopics] = useState<Topics>({ sectors: [], stages: [], keywords: [] });
-  const [keywords, setKeywords] = useState('');
-  const [errors, setErrors] = useState<{ fieldId: string; message: string }[]>([]);
-  const [failure, setFailure] = useState<ApiError | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(false);
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    const chosen = { ...topics, keywords: keywordsOf(keywords) };
-    const found = [
-      ...(email.includes('@') ? [] : [{ fieldId: 'email', message: words.emailRequired }]),
-      ...(hasTopics(chosen) ? [] : [{ fieldId: 'topics', message: messages.topics.required }]),
-    ];
-    setErrors(found);
-    setFailure(null);
-    if (found.length) {
-      setAttempt((value) => value + 1);
-      return;
-    }
-    setBusy(true);
-    try {
-      await subscribe(email.trim(), chosen, page);
-      forgetEmail();
-      setSent(true);
-    } catch (error) {
-      setFailure(ApiError.from(error));
-      setAttempt((value) => value + 1);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (sent) {
-    return (
-      <AuthShell title={words.sentTitle} subtitle={words.sentSubtitle}>
-        <Status tone="success" label={words.sentStatus} live />
-        <p>{words.sentBody(email.trim())}</p>
-        <p className="tr-muted">{words.spam}</p>
-      </AuthShell>
-    );
-  }
   return (
-    <AuthShell title={words.title} subtitle={words.subtitle}>
-      <form className="tr-stack" onSubmit={(event) => void submit(event)} noValidate>
-        {errors.length ? <ErrorSummary errors={errors} focusKey={attempt} id="subscribe-errors" /> : null}
-        {failure ? (
-          <Status tone="danger" icon="alert" label={words.notRecorded} live="alert">
-            <p>{failure.message}</p>
-            {failure.requestId ? <p className="tr-sys-type-support">{messages.clientErrors.reference(failure.requestId)}</p> : null}
-          </Status>
-        ) : null}
-        <TextField label={words.email} type="email" required value={email} onChange={setEmail} id="email" autoComplete="email" />
-        <TopicsFields topics={topics} keywords={keywords} onTopics={setTopics} onKeywords={setKeywords} error={errors.some((item) => item.fieldId === 'topics') ? messages.topics.requiredShort : undefined} />
-        <p className="tr-muted tr-sys-type-support">
-          {words.how}
-        </p>
-        <div className="tr-row">
-          <Button type="submit" intent="primary" busy={busy} busyLabel={words.sending}>
-            {words.submit}
-          </Button>
+    <div className={`tr-root ${styles.canvas}`}>
+      <a className="tr-skip tr-link" href="#isi">{messages.homepage.skip}</a>
+      <PublicNav locale={page} path={localHref(page, '/langganan')} />
+      <main id="isi" className={styles.guide} tabIndex={-1}>
+        <header className={styles.header}>
+          <h1>{words.title}</h1>
+          <p>{words.subtitle}</p>
+        </header>
+        <div className={styles.paths}>
+          <section className={styles.card} aria-labelledby="ikuti-per-inovasi">
+            <p className={styles.badge}>{words.perProductBadge}</p>
+            <h2 id="ikuti-per-inovasi">{words.perProductTitle}</h2>
+            <p className={styles.copy}>{words.perProductBody}</p>
+            <EmailExample locale={page} kind="follow" />
+            <div className={styles.actions}>
+              <Link className="tr-btn tr-btn--primary" href={localHref(page, '/cari')}>
+                <Icon name="catalogue" size="small" />{words.browseCatalogue}
+              </Link>
+            </div>
+          </section>
+          <section className={`${styles.card} ${styles.accountCard}`} aria-labelledby="pantau-akun-investor">
+            <p className={styles.badge}>{words.accountBadge}</p>
+            <h2 id="pantau-akun-investor">{words.accountTitle}</h2>
+            <p className={styles.copy}>{words.accountBody}</p>
+            <ul className={styles.benefits}>
+              <li><Icon name="bulb" size="small" /><span>{words.benefitProgress}</span></li>
+              <li><Icon name="partner" size="small" /><span>{words.benefitFit}</span></li>
+              <li><Icon name="bookmark" size="small" /><span>{words.benefitSave}</span></li>
+            </ul>
+            <div className={styles.actions}>
+              <Link className="tr-btn tr-btn--primary" href={localHref(page, '/start')}>
+                {words.signUp}<Icon name="arrow" size="small" />
+              </Link>
+              <Link className="tr-link" href={localHref(page, '/start?masuk=1')}>
+                {words.signIn}
+              </Link>
+            </div>
+          </section>
         </div>
-      </form>
-      <p>
-        {words.detailsQuestion}{' '}
-        <Link className="tr-link" href={localHref(page, '/start')}>
-          {words.signUp}
-        </Link>
-      </p>
-    </AuthShell>
+      </main>
+    </div>
   );
 }

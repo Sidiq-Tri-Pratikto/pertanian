@@ -1,6 +1,6 @@
 # 064 · Email updates guidance and per-innovation following
 
-**Status**: Draft for implementation
+**Status**: Built, awaiting review
 
 **Depends on**: 006, 046, 050, 053, 060, 062, 063
 
