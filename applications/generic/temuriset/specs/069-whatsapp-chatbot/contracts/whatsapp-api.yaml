@@ -1,0 +1,496 @@
+openapi: 3.1.0
+info:
+  title: TemuRiset WhatsApp AI Assistant API Contract
+  version: 0.1.0
+  description: >
+    Webhook boundary for the decoupled Dockerized WhatsApp gateway (WAHA / OpenWA Easy API)
+    and operator-scoped management endpoints for TemuRiset's WhatsApp AI Assistant (spec 069).
+    All errors conform to TemuRiset's single versioned error envelope.
+
+paths:
+  /api/v1/whatsapp/webhook:
+    post:
+      operationId: receiveWhatsAppWebhook
+      summary: Receive normalized inbound WhatsApp gateway event
+      description: >
+        Verifies HMAC-SHA256 webhook authenticity, validates sender access mode / allowlist,
+        deduplicates by (gateway_session, external_message_id), stores encrypted inbound text,
+        and enqueues or coalesces a debounced `whatsapp.process_turn` worker job.
+        Requires no browser session cookie.
+      parameters:
+        - name: X-Webhook-Signature
+          in: header
+          required: true
+          description: Hex-encoded HMAC-SHA256 signature (`sha256=<hex>`) over raw request body using WHATSAPP_WEBHOOK_SECRET.
+          schema:
+            type: string
+        - name: X-Webhook-Timestamp
+          in: header
+          required: false
+          description: Optional Unix timestamp seconds used for replay-window validation when supported by the gateway.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InboundWebhookRequest"
+      responses:
+        "202":
+          description: Event accepted, deduplicated, or silently ignored per access policy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookAckResponse"
+        "401":
+          description: Missing or invalid webhook signature.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "403":
+          description: WhatsApp assistant adapter is disabled (`WHATSAPP_ADAPTER=off`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422":
+          description: Malformed or oversized webhook payload.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /api/v1/whatsapp/status:
+    get:
+      operationId: getWhatsAppAssistantStatus
+      summary: Operator health and capability overview (sanitized, zero secrets)
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Current adapter state, gateway connectivity, and registered capability counts.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsAppStatusResponse"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/whatsapp/allowlist:
+    get:
+      operationId: listWhatsAppAllowlist
+      summary: List masked operator-approved WhatsApp senders
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Paginated list of masked allowlist entries.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AllowlistPageResponse"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createWhatsAppAllowlistEntry
+      summary: Add an approved WhatsApp sender for restricted pilot mode
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAllowlistEntryRequest"
+      responses:
+        "201":
+          description: Allowlist entry created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AllowlistEntryResponse"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Duplicate entry or idempotency conflict.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+  /api/v1/whatsapp/allowlist/{entry_id}:
+    delete:
+      operationId: revokeWhatsAppAllowlistEntry
+      summary: Revoke an approved WhatsApp sender
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: entry_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: expected_version
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "204":
+          description: Allowlist entry revoked.
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Stale expected_version.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /api/v1/whatsapp/announcements:
+    post:
+      operationId: enqueueTargetedWhatsAppAnnouncement
+      summary: Trigger a targeted WhatsApp update strictly to matching opted-in subscribers
+      description: >
+        Enqueues a `whatsapp.targeted_broadcast` worker job for one published innovation whose
+        managing party has enabled investor news (`investor_digest = true`). Only active opted-in
+        WhatsApp subscribers matching the innovation's criteria receive the update, subject to
+        deduplication and per-subscriber daily caps. Unsolicited outreach is never permitted.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTargetedAnnouncementRequest"
+      responses:
+        "202":
+          description: Targeted announcement job queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TargetedAnnouncementResponse"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Innovation is not eligible (draft, archived, suspended, or investor_digest disabled).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: tr_session
+
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+
+  responses:
+    Unauthenticated:
+      description: Missing, expired, or revoked session cookie.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Forbidden:
+      description: Authenticated actor lacks operator capability.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    NotFound:
+      description: Resource does not exist or is not visible to the acting party.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    ValidationFailed:
+      description: Invalid request payload.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+
+  schemas:
+    InboundWebhookRequest:
+      type: object
+      required: [event, session, payload]
+      properties:
+        event:
+          type: string
+          description: Gateway event name (e.g., `message` in WAHA or `onMessage` in OpenWA Easy API).
+        session:
+          type: string
+          maxLength: 64
+          description: Gateway session identifier (e.g., `default`).
+        payload:
+          type: object
+          required: [id, from]
+          properties:
+            id:
+              type: string
+              maxLength: 160
+              description: Unique external WhatsApp message ID for deduplication.
+            from:
+              type: string
+              maxLength: 128
+              description: Sender chat JID (e.g., `62812...@c.us` or `62812...@s.whatsapp.net`).
+            fromMe:
+              type: boolean
+              default: false
+            isGroup:
+              type: boolean
+              default: false
+            type:
+              type: string
+              default: chat
+              description: Gateway message media type (`chat`/`text` vs media types).
+            body:
+              type: string
+              maxLength: 4096
+              default: ""
+            timestamp:
+              type: integer
+              description: Unix timestamp seconds reported by gateway.
+
+    WebhookAckResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [accepted, duplicate, ignored_self, ignored_not_allowlisted, ignored_group, ignored_event]
+        conversation_id:
+          type: string
+          format: uuid
+          nullable: true
+        job_id:
+          type: string
+          format: uuid
+          nullable: true
+
+    WhatsAppStatusResponse:
+      type: object
+      required:
+        - whatsapp_adapter
+        - llm_adapter
+        - access_mode
+        - gateway_reachable
+        - capabilities
+        - mcp_servers
+        - active_subscriptions
+      properties:
+        whatsapp_adapter:
+          type: string
+          enum: [off, loopback-gateway, http-gateway]
+        llm_adapter:
+          type: string
+          enum: [off, loopback-llm, openai-compatible]
+        access_mode:
+          type: string
+          enum: [allowlist, open_investor_intake]
+        gateway_reachable:
+          type: boolean
+        capabilities:
+          type: object
+          required: [domain_tools, approved_scripts, skills, mcp_tools]
+          properties:
+            domain_tools:
+              type: integer
+            approved_scripts:
+              type: integer
+            skills:
+              type: integer
+            mcp_tools:
+              type: integer
+        mcp_servers:
+          type: array
+          items:
+            type: object
+            required: [id, transport, healthy, allowed_tool_count]
+            properties:
+              id:
+                type: string
+              transport:
+                type: string
+                enum: [streamable_http, stdio]
+              healthy:
+                type: boolean
+              allowed_tool_count:
+                type: integer
+        active_subscriptions:
+          type: object
+          required: [guest_public, registered_investor]
+          properties:
+            guest_public:
+              type: integer
+            registered_investor:
+              type: integer
+
+    CreateAllowlistEntryRequest:
+      type: object
+      required: [phone_or_jid, label]
+      properties:
+        gateway_session:
+          type: string
+          default: default
+          maxLength: 64
+        phone_or_jid:
+          type: string
+          description: E.164 phone number (e.g., `+6281234567890`) or canonical WhatsApp JID.
+          maxLength: 128
+        chat_kind:
+          type: string
+          enum: [DIRECT, GROUP]
+          default: DIRECT
+        label:
+          type: string
+          minLength: 1
+          maxLength: 120
+
+    AllowlistEntryResponse:
+      type: object
+      required: [id, gateway_session, chat_jid_masked, chat_kind, label, enabled, version, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        gateway_session:
+          type: string
+        chat_jid_masked:
+          type: string
+          example: "+62***7890"
+        chat_kind:
+          type: string
+          enum: [DIRECT, GROUP]
+        label:
+          type: string
+        enabled:
+          type: boolean
+        version:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+
+    AllowlistPageResponse:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AllowlistEntryResponse"
+        next_cursor:
+          type: string
+          nullable: true
+
+    CreateTargetedAnnouncementRequest:
+      type: object
+      required: [invention_id]
+      properties:
+        invention_id:
+          type: string
+          format: uuid
+        target_tiers:
+          type: array
+          items:
+            type: string
+            enum: [GUEST_PUBLIC, REGISTERED_INVESTOR]
+          default: [REGISTERED_INVESTOR]
+        highlight_note:
+          type: string
+          maxLength: 280
+          nullable: true
+          description: Optional short factual note about why this published update is highlighted (no valuation or investment advice).
+
+    TargetedAnnouncementResponse:
+      type: object
+      required: [operation_id, job_id, eligible_subscriber_count]
+      properties:
+        operation_id:
+          type: string
+          format: uuid
+        job_id:
+          type: string
+          format: uuid
+        eligible_subscriber_count:
+          type: integer
+          minimum: 0
+
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, request_id, recovery]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            request_id:
+              type: string
+            recovery:
+              type: object
+              required: [retryable]
+              properties:
+                retryable:
+                  type: boolean
+                retry_after_seconds:
+                  type: integer
+                  nullable: true
+                max_attempts:
+                  type: integer
+                  nullable: true
