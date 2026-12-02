@@ -49,7 +49,26 @@ describe('public invention page (spec 051)', () => {
     expect(photo.style.transform).toContain('rotate(90deg)');
     expect(photo.parentElement!.style.aspectRatio).toBe('480 / 640');
     expect(screen.getByRole('heading', { name: 'Uji lapangan' })).toBeInTheDocument();
+    expect(screen.getByText('Inovator belum menerbitkan kabar perkembangan.')).toBeVisible();
     expect(screen.getByText('Pertanian · Prototipe')).toBeInTheDocument();
+  });
+
+  it('shows the public credit and selected funding and returns to the same catalogue results', () => {
+    render(<TeaserView locale="en" search={{ q: 'Dina & Rani', page: 2 }} teaser={{
+      ...TEASER,
+      creator_name: 'Tim Dina dan Rani',
+      institution_name: 'Koperasi Mandiri',
+      funding: { min: '24000000.00', max: '24000000.00', currency: 'IDR', basis: 'total_period', period: '2026', outcome: 'Pengujian mesin kedua' },
+    }} />);
+
+    expect(screen.getByText('Tim Dina dan Rani')).toBeVisible();
+    expect(screen.getByText('Koperasi Mandiri')).toBeVisible();
+    expect(screen.queryByText(TEASER.inventor_name)).not.toBeInTheDocument();
+    expect(screen.getByText(/IDR\s24 million/)).toBeVisible();
+    expect(screen.getByText('Pengujian mesin kedua')).toHaveAttribute('lang', 'id');
+    expect(screen.getByRole('link', { name: 'Back to catalogue' })).toHaveAttribute('href', '/en/search?q=Dina+%26+Rani&page=2');
+    expect(screen.getByRole('link', { name: 'Follow by email' })).toHaveAttribute('href', '#ikuti');
+    expect(screen.getByRole('link', { name: 'Review as an investor' })).toHaveAttribute('href', '#detail');
   });
 
   it('labels content written in English on the Indonesian page', () => {
@@ -57,6 +76,28 @@ describe('public invention page (spec 051)', () => {
 
     expect(screen.getByText('Ditulis dalam bahasa Inggris')).toBeInTheDocument();
     expect(screen.getByText('Pengering tertutup untuk koperasi.')).toHaveAttribute('lang', 'en');
+  });
+
+  it('shows portfolio partnership track record and innovator profile button on public detail', () => {
+    render(
+      <TeaserView
+        teaser={{
+          ...TEASER,
+          managing_party_id: '22c55624-738c-4ce4-aa1c-98b91494e9ce',
+          portfolio_partnership_count: 2,
+          saved_count: 6,
+          pitching_investor_count: 3,
+          supporting_investor_count: 2,
+        }}
+      />,
+    );
+
+    expect(screen.getByText('2 kerja sama di portofolio')).toBeVisible();
+    const profileLink = screen.getByRole('link', { name: 'Lihat profil inovator' });
+    expect(profileLink).toHaveAttribute(
+      'href',
+      `/profiles/22c55624-738c-4ce4-aa1c-98b91494e9ce?dari=${encodeURIComponent(`/temuan/${TEASER.id}`)}`,
+    );
   });
 
   it('publishes the page with a photo, a description and the field test, and says it emails no one', async () => {

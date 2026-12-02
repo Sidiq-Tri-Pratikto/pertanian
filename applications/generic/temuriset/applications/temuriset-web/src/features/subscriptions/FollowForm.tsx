@@ -7,6 +7,7 @@ import { Button } from '@/components/tr/Button';
 import { Status } from '@/components/tr/Status';
 import { TextField } from '@/components/tr/TextField';
 import { useLocale, useMessages } from '@/features/i18n/LocaleProvider';
+import { EmailExample } from '@/features/subscriptions/EmailExample';
 import { follow } from '@/features/subscriptions/api';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -41,7 +42,7 @@ export function FollowForm({ inventionId }: { inventionId: string }) {
   }
 
   return (
-    <section className="tr-panel tr-stack" aria-labelledby="ikuti-inovasi">
+    <section id="ikuti" tabIndex={-1} className="tr-panel tr-stack" aria-labelledby="ikuti-inovasi">
       <h2 id="ikuti-inovasi" className="tr-sys-type-heading-sm">
         {words.title}
       </h2>
@@ -59,6 +60,7 @@ export function FollowForm({ inventionId }: { inventionId: string }) {
             void submit();
           }}>
           <p>{words.help}</p>
+          <EmailExample locale={locale} kind="follow" />
           <TextField id="ikuti-email" type="email" autoComplete="email" label={words.email} hint={words.emailHint} value={email} onChange={setEmail} error={invalid ? words.emailInvalid : undefined} required />
           {failure ? <Status tone="danger" icon="alert" label={failure} live="alert" /> : null}
           <div className="tr-row">

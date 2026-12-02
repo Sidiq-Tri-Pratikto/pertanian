@@ -263,7 +263,7 @@ async def published_updates(session: AsyncSession, invention_id: UUID, limit: in
     rows = await session.scalars(
         select(InventionUpdateRecord)
         .where(InventionUpdateRecord.invention_id == invention_id, InventionUpdateRecord.status == "PUBLISHED")
-        .order_by(InventionUpdateRecord.published_at.desc())
+        .order_by(InventionUpdateRecord.published_at.desc(), InventionUpdateRecord.id)
         .limit(limit)
     )
     return list(rows)

@@ -64,7 +64,7 @@ test('an investor subscribes with only an email, confirms, gets a direct alert, 
   await expect(visitor.getByRole('heading', { level: 1, name: title })).toBeVisible();
   const { violations } = await new AxeBuilder({ page: visitor }).analyze();
   expect(violations.map((violation) => violation.id)).toEqual([]);
-  await visitor.getByRole('link', { name: 'Daftar untuk melihat detail' }).click();
+  await visitor.getByRole('link', { name: 'Daftar untuk meninjau' }).click();
   await expect(visitor).toHaveURL(new RegExp(`/start\\?kembali=${encodeURIComponent(`/inventions/${invention}`)}`));
 
   // Leaving takes one press from the link in any email.

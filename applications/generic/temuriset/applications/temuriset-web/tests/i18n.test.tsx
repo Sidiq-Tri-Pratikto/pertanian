@@ -55,7 +55,7 @@ describe('bilingual foundation (spec 050)', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Welcome to TemuRiset' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: /^Display name/ })).toBeInTheDocument();
-    expect(screen.getAllByText('(required)').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/\(required\)|\(wajib\)/)).toBeNull();
     expect(screen.getByRole('link', { name: 'Subscribe to invention news' })).toHaveAttribute('href', '/en/subscribe');
     expect(screen.getByRole('link', { name: /View this page in Indonesian/ })).toHaveAttribute('hreflang', 'id');
   });
@@ -93,6 +93,6 @@ describe('bilingual foundation (spec 050)', () => {
     expect(screen.getByText('Written in Indonesian')).toBeInTheDocument();
     expect(screen.getByText('Filter air tenaga surya untuk desa.')).toHaveAttribute('lang', 'id');
     expect(screen.getByText('Water and sanitation · Prototype')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Sign up to see the details' })).toHaveAttribute('href', `/en/start?kembali=${encodeURIComponent(`/inventions/${teaser.id}`)}`);
+    expect(screen.getByRole('link', { name: 'Sign up to review' })).toHaveAttribute('href', `/en/start?kembali=${encodeURIComponent(`/inventions/${teaser.id}`)}`);
   });
 });

@@ -8801,6 +8801,22 @@
             "title": "Number",
             "type": "integer"
           },
+          "pitching_investor_count": {
+            "default": 0,
+            "title": "Pitching Investor Count",
+            "type": "integer"
+          },
+          "portfolio_partnership_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portfolio Partnership Count"
+          },
           "problem": {
             "title": "Problem",
             "type": "string"
@@ -8826,6 +8842,11 @@
                 "type": "null"
               }
             ]
+          },
+          "saved_count": {
+            "default": 0,
+            "title": "Saved Count",
+            "type": "integer"
           },
           "sector": {
             "title": "Sector",
@@ -8856,6 +8877,11 @@
           "summary": {
             "title": "Summary",
             "type": "string"
+          },
+          "supporting_investor_count": {
+            "default": 0,
+            "title": "Supporting Investor Count",
+            "type": "integer"
           },
           "title": {
             "title": "Title",
@@ -11888,6 +11914,18 @@
             "title": "Latest Updates",
             "type": "array"
           },
+          "managing_party_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Managing Party Id"
+          },
           "photo": {
             "anyOf": [
               {
@@ -11897,6 +11935,22 @@
                 "type": "null"
               }
             ]
+          },
+          "pitching_investor_count": {
+            "default": 0,
+            "title": "Pitching Investor Count",
+            "type": "integer"
+          },
+          "portfolio_partnership_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portfolio Partnership Count"
           },
           "published_at": {
             "anyOf": [
@@ -11909,6 +11963,11 @@
               }
             ],
             "title": "Published At"
+          },
+          "saved_count": {
+            "default": 0,
+            "title": "Saved Count",
+            "type": "integer"
           },
           "sector": {
             "title": "Sector",
@@ -11935,6 +11994,11 @@
           "summary": {
             "title": "Summary",
             "type": "string"
+          },
+          "supporting_investor_count": {
+            "default": 0,
+            "title": "Supporting Investor Count",
+            "type": "integer"
           },
           "title": {
             "title": "Title",

@@ -8242,11 +8242,23 @@ export interface components {
             managing_party_name: string;
             /** Number */
             number: number;
+            /**
+             * Pitching Investor Count
+             * @default 0
+             */
+            pitching_investor_count?: number;
+            /** Portfolio Partnership Count */
+            portfolio_partnership_count?: number | null;
             /** Problem */
             problem: string;
             /** Published At */
             published_at: string | null;
             readiness?: components["schemas"]["ReadinessResponse"] | null;
+            /**
+             * Saved Count
+             * @default 0
+             */
+            saved_count?: number;
             /** Sector */
             sector: string;
             /** Solution */
@@ -8255,6 +8267,11 @@ export interface components {
             stage: ("IDEA" | "PROTOTYPE" | "PILOT" | "WORKING" | "MARKET") | null;
             /** Summary */
             summary: string;
+            /**
+             * Supporting Investor Count
+             * @default 0
+             */
+            supporting_investor_count?: number;
             /** Title */
             title: string;
         };
@@ -9601,15 +9618,34 @@ export interface components {
              * @description Up to three published updates, newest first; only with the public page.
              */
             latest_updates?: components["schemas"]["TeaserUpdate"][];
+            /** Managing Party Id */
+            managing_party_id?: string | null;
             photo?: components["schemas"]["TeaserPhoto"] | null;
+            /**
+             * Pitching Investor Count
+             * @default 0
+             */
+            pitching_investor_count?: number;
+            /** Portfolio Partnership Count */
+            portfolio_partnership_count?: number | null;
             /** Published At */
             published_at: string | null;
+            /**
+             * Saved Count
+             * @default 0
+             */
+            saved_count?: number;
             /** Sector */
             sector: string;
             /** Stage */
             stage: ("IDEA" | "PROTOTYPE" | "PILOT" | "WORKING" | "MARKET") | null;
             /** Summary */
             summary: string;
+            /**
+             * Supporting Investor Count
+             * @default 0
+             */
+            supporting_investor_count?: number;
             /** Title */
             title: string;
             /** Tkt Level */

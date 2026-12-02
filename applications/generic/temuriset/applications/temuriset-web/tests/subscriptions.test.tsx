@@ -157,16 +157,16 @@ describe('teaser and the inventor switch', () => {
     render(<TeaserView teaser={TEASER} />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'ClearSpring' })).toBeInTheDocument();
-    expect(screen.getByText('Inovator: Inovator di TemuRiset')).toBeInTheDocument();
+    expect(screen.getByText('Inovator di TemuRiset')).toBeInTheDocument();
     expect(screen.getByText('Air dan sanitasi · Prototipe')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Daftar untuk melihat detail' })).toHaveAttribute('href', `/start?kembali=${encodeURIComponent(`/inventions/${TEASER.id}`)}`);
-    expect(screen.getByRole('link', { name: 'Sudah punya akun? Masuk' })).toHaveAttribute('href', `/start?masuk=1&kembali=${encodeURIComponent(`/inventions/${TEASER.id}`)}`);
+    expect(screen.getByRole('link', { name: 'Daftar untuk meninjau' })).toHaveAttribute('href', `/start?kembali=${encodeURIComponent(`/inventions/${TEASER.id}`)}`);
+    expect(screen.getByRole('link', { name: 'Masuk' })).toHaveAttribute('href', `/start?masuk=1&kembali=${encodeURIComponent(`/inventions/${TEASER.id}`)}`);
   });
 
   it('says when a teaser is no longer available', () => {
     render(<TeaserView teaser={null} />);
     expect(screen.getByRole('heading', { name: 'Ringkasan ini tidak tersedia' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Atur kabar inovasi Anda' })).toHaveAttribute('href', '/langganan');
+    expect(screen.getByRole('link', { name: 'Daftar akun investor' })).toHaveAttribute('href', '/start');
   });
 
   it('switches inclusion on, and puts it back when the version is stale', async () => {

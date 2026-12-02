@@ -24,9 +24,12 @@ import {
   type PublicInvention,
 } from '@/features/portfolio/model';
 import { InvestorDigestToggle } from '@/features/subscriptions/InvestorDigestToggle';
+import type { Teaser } from '@/features/subscriptions/api';
 import { PublicPageForm } from '@/features/portfolio/PublicPageForm';
 import { PublicUpdatesPanel, type PublicUpdate } from '@/features/portfolio/PublicUpdatesPanel';
 import type { DocumentView } from '@/features/documents/model';
+import type { Locale } from '@/features/i18n/locale';
+import { InvestorInventionView } from '@/views/subscriptions/InvestorInventionView';
 import { PROVENANCE } from '@/views/parts';
 import { t } from '@/features/i18n/t';
 
@@ -74,10 +77,13 @@ export function InventionsView({ me, inventions }: { me: Me; inventions: Inventi
 
 type DetailProps = {
   me: Me;
+  locale?: Locale;
   /** The owner's view, when the acting party manages it. */
   invention?: Invention;
   /** The public projection, for everyone else. */
   publicView?: PublicInvention;
+  /** Public page metadata (photo, funding, updates, activity) when published. */
+  teaser?: Teaser;
   justPublished?: number;
   /** Whether the acting party saved this invention; only read for someone else's invention. */
   saved?: boolean;
@@ -90,10 +96,23 @@ type DetailProps = {
 };
 
 /** S04 detail: honest about what exists now, what is planned, and who says so (UX-04). */
-export function InventionView({ me, invention, publicView, justPublished, saved = false, documents = [], updates = [], mandateFit = [] }: DetailProps) {
+export function InventionView({ me, locale = 'id', invention, publicView, teaser, justPublished, saved = false, documents = [], updates = [], mandateFit = [] }: DetailProps) {
   const persona = readPersona(me.account.persona) ?? 'inovator';
   const shown = invention ? (invention.published ?? invention.draft) : publicView;
   const owner = Boolean(invention);
+  if (!owner && publicView && persona === 'mitra') {
+    return (
+      <InvestorInventionView
+        me={me}
+        publicView={publicView}
+        teaser={teaser ?? null}
+        saved={saved}
+        mandateFit={mandateFit}
+        locale={locale}
+        fromWorkspace
+      />
+    );
+  }
   if (!shown) {
     return (
       <Screen persona={persona} title={t('Inovasi tidak ditemukan')} provenance={PROVENANCE} context={<ContextBar me={me} />}>

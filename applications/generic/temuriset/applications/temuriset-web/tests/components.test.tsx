@@ -167,8 +167,8 @@ describe('TR component ports', () => {
     );
 
     expect(screen.getByRole('radio', { name: /Investor\/Mitra/ })).toBeChecked();
-    // jsdom drops the space before "(wajib)" when computing the name; browsers keep it.
-    expect(screen.getByRole('group', { name: /^Pilih/ })).toHaveAccessibleDescription('Hanya mengatur menu.');
+    expect(screen.getByRole('group', { name: 'Pilih' })).toHaveAccessibleDescription('Hanya mengatur menu.');
+    expect(screen.queryByText(/\(wajib\)/)).toBeNull();
   });
 
   it('Screen marks the current destination and opens Lainnya', async () => {
