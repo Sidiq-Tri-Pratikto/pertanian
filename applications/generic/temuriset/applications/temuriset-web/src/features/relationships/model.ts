@@ -8,6 +8,8 @@ export type PartnershipKind = Proposal['type'];
 export type PublicField = Proposal['ceiling'][number];
 export type Values = Schemas['PartnershipValues'];
 export type Profile = Schemas['PublicProfileResponse'];
+export type ProfileCv = Schemas['ProfileCv'];
+export type ProfileStats = Schemas['PublicProfileStats'];
 export type ProfileSettings = Schemas['ProfileResponse'];
 export type ProposalOptions = Schemas['ProposalOptionsResponse'];
 

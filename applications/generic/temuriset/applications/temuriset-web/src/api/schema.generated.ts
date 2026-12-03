@@ -7974,12 +7974,117 @@ export interface components {
             version: number;
         };
         /**
+         * ProfileCv
+         * @description Structured mini CV shown on a public innovator profile when published (no file upload required).
+         */
+        ProfileCv: {
+            /**
+             * Current Organization
+             * @default
+             */
+            current_organization?: string;
+            /**
+             * Current Role
+             * @default
+             */
+            current_role?: string;
+            /**
+             * Education
+             * @default []
+             */
+            education?: components["schemas"]["ProfileEducation"][];
+            /**
+             * Experience
+             * @default []
+             */
+            experience?: components["schemas"]["ProfileExperience"][];
+            /**
+             * Expertise
+             * @default []
+             */
+            expertise?: string[];
+            /**
+             * Headline
+             * @default
+             */
+            headline?: string;
+            /**
+             * Highlights
+             * @default []
+             */
+            highlights?: components["schemas"]["ProfileHighlight"][];
+            /**
+             * Location
+             * @default
+             */
+            location?: string;
+        };
+        /**
+         * ProfileEducation
+         * @description One education entry on an innovator's structured mini CV.
+         */
+        ProfileEducation: {
+            /** Degree */
+            degree: string;
+            /**
+             * Field
+             * @default
+             */
+            field?: string;
+            /** Institution */
+            institution: string;
+            /**
+             * Year
+             * @default
+             */
+            year?: string;
+        };
+        /**
+         * ProfileExperience
+         * @description One work or affiliation entry on an innovator's structured mini CV.
+         */
+        ProfileExperience: {
+            /** Organization */
+            organization: string;
+            /**
+             * Period
+             * @default
+             */
+            period?: string;
+            /** Role */
+            role: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary?: string;
+        };
+        /**
+         * ProfileHighlight
+         * @description One grant, award, patent or milestone highlight on an innovator's mini CV.
+         */
+        ProfileHighlight: {
+            /**
+             * Issuer
+             * @default
+             */
+            issuer?: string;
+            /** Title */
+            title: string;
+            /**
+             * Year
+             * @default
+             */
+            year?: string;
+        };
+        /**
          * ProfileResponse
          * @description The acting party's own profile settings.
          */
         ProfileResponse: {
             /** Bio */
             bio: string;
+            cv?: components["schemas"]["ProfileCv"];
             /**
              * Party Id
              * Format: uuid
@@ -8181,14 +8286,60 @@ export interface components {
          */
         PublicInvention: {
             /**
+             * Content Locale
+             * @default id
+             * @enum {string}
+             */
+            content_locale?: "id" | "en";
+            /** Creator Name */
+            creator_name?: string | null;
+            funding?: components["schemas"]["PublicProjectFunding"] | null;
+            /**
              * Id
              * Format: uuid
              */
             id: string;
+            /** Institution Name */
+            institution_name?: string | null;
+            photo?: components["schemas"]["TeaserPhoto"] | null;
+            /**
+             * Pitching Investor Count
+             * @default 0
+             */
+            pitching_investor_count?: number;
+            /**
+             * Public Page Enabled
+             * @default false
+             */
+            public_page_enabled?: boolean;
             /** Role */
             role: string;
+            /**
+             * Saved Count
+             * @default 0
+             */
+            saved_count?: number;
+            /**
+             * Sector
+             * @default
+             */
+            sector?: string;
+            /** Stage */
+            stage?: ("IDEA" | "PROTOTYPE" | "PILOT" | "WORKING" | "MARKET") | null;
+            /**
+             * Summary
+             * @default
+             */
+            summary?: string;
+            /**
+             * Supporting Investor Count
+             * @default 0
+             */
+            supporting_investor_count?: number;
             /** Title */
             title: string;
+            /** Tkt Level */
+            tkt_level?: number | null;
         };
         /**
          * PublicInventionCardResponse
@@ -8524,6 +8675,7 @@ export interface components {
         PublicProfileResponse: {
             /** Bio */
             bio: string | null;
+            cv?: components["schemas"]["ProfileCv"] | null;
             /** Inventions */
             inventions: components["schemas"]["PublicInvention"][];
             /** Name */
@@ -8537,6 +8689,57 @@ export interface components {
             party_id: string;
             /** Relationships */
             relationships: components["schemas"]["PublicRelationship"][];
+            stats?: components["schemas"]["PublicProfileStats"];
+        };
+        /**
+         * PublicProfileStats
+         * @description Aggregated public track-record metrics computed live for a party's portfolio.
+         */
+        PublicProfileStats: {
+            /**
+             * Active Investor Talks Count
+             * @default 0
+             */
+            active_investor_talks_count?: number;
+            /**
+             * Deal Count
+             * @default 0
+             */
+            deal_count?: number;
+            /**
+             * In Talk Inventions Count
+             * @default 0
+             */
+            in_talk_inventions_count?: number;
+            /**
+             * Published Inventions Count
+             * @default 0
+             */
+            published_inventions_count?: number;
+            /**
+             * Sectors
+             * @default []
+             */
+            sectors?: string[];
+            /**
+             * Stages
+             * @default []
+             */
+            stages?: string[];
+            /**
+             * Supporting Investors Count
+             * @default 0
+             */
+            supporting_investors_count?: number;
+            /** Tkt Max */
+            tkt_max?: number | null;
+            /** Tkt Min */
+            tkt_min?: number | null;
+            /**
+             * Total Saved Count
+             * @default 0
+             */
+            total_saved_count?: number;
         };
         /**
          * PublicProjectFunding
@@ -9251,6 +9454,7 @@ export interface components {
              * @default
              */
             bio?: string;
+            cv?: components["schemas"]["ProfileCv"] | null;
             /** Expected Version */
             expected_version: number;
             /** Published */

@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -639,6 +640,13 @@ async def published_titles(session: AsyncSession, party_ids: set[UUID]) -> list[
     titles = await SqlAlchemyPortfolioRepository(session).published_titles(party_ids)
     suspended = await suspended_listings(session, "INVENTION", [invention_id for _, invention_id, _ in titles])
     return [(owner, invention_id, title) for owner, invention_id, title in titles if invention_id not in suspended]
+
+
+async def published_profile_inventions(session: AsyncSession, party_ids: set[UUID]) -> list[dict[str, Any]]:
+    """Read non-suspended published invention summaries for public innovator profiles."""
+    rows = await SqlAlchemyPortfolioRepository(session).published_profile_rows(party_ids)
+    suspended = await suspended_listings(session, "INVENTION", [row["id"] for row in rows])
+    return [dict(row) for row in rows if row["id"] not in suspended]
 
 
 async def invention_ids_of(session: AsyncSession, version_ids: list[UUID]) -> list[UUID]:

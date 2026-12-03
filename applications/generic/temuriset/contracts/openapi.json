@@ -8117,12 +8117,186 @@
         "title": "PrivacyRequestResponse",
         "type": "object"
       },
+      "ProfileCv": {
+        "additionalProperties": false,
+        "description": "Structured mini CV shown on a public innovator profile when published (no file upload required).",
+        "properties": {
+          "current_organization": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Current Organization",
+            "type": "string"
+          },
+          "current_role": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Current Role",
+            "type": "string"
+          },
+          "education": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProfileEducation"
+            },
+            "maxItems": 6,
+            "title": "Education",
+            "type": "array"
+          },
+          "experience": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProfileExperience"
+            },
+            "maxItems": 8,
+            "title": "Experience",
+            "type": "array"
+          },
+          "expertise": {
+            "default": [],
+            "items": {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Expertise",
+            "type": "array"
+          },
+          "headline": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Headline",
+            "type": "string"
+          },
+          "highlights": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProfileHighlight"
+            },
+            "maxItems": 6,
+            "title": "Highlights",
+            "type": "array"
+          },
+          "location": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Location",
+            "type": "string"
+          }
+        },
+        "title": "ProfileCv",
+        "type": "object"
+      },
+      "ProfileEducation": {
+        "additionalProperties": false,
+        "description": "One education entry on an innovator's structured mini CV.",
+        "properties": {
+          "degree": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Degree",
+            "type": "string"
+          },
+          "field": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Field",
+            "type": "string"
+          },
+          "institution": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Institution",
+            "type": "string"
+          },
+          "year": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Year",
+            "type": "string"
+          }
+        },
+        "required": [
+          "degree",
+          "institution"
+        ],
+        "title": "ProfileEducation",
+        "type": "object"
+      },
+      "ProfileExperience": {
+        "additionalProperties": false,
+        "description": "One work or affiliation entry on an innovator's structured mini CV.",
+        "properties": {
+          "organization": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Organization",
+            "type": "string"
+          },
+          "period": {
+            "default": "",
+            "maxLength": 60,
+            "title": "Period",
+            "type": "string"
+          },
+          "role": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Role",
+            "type": "string"
+          },
+          "summary": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "organization"
+        ],
+        "title": "ProfileExperience",
+        "type": "object"
+      },
+      "ProfileHighlight": {
+        "additionalProperties": false,
+        "description": "One grant, award, patent or milestone highlight on an innovator's mini CV.",
+        "properties": {
+          "issuer": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Issuer",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "year": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Year",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "ProfileHighlight",
+        "type": "object"
+      },
       "ProfileResponse": {
         "description": "The acting party's own profile settings.",
         "properties": {
           "bio": {
             "title": "Bio",
             "type": "string"
+          },
+          "cv": {
+            "$ref": "#/components/schemas/ProfileCv"
           },
           "party_id": {
             "format": "uuid",
@@ -8617,18 +8791,128 @@
       "PublicInvention": {
         "description": "A published invention the party manages.",
         "properties": {
+          "content_locale": {
+            "default": "id",
+            "enum": [
+              "id",
+              "en"
+            ],
+            "title": "Content Locale",
+            "type": "string"
+          },
+          "creator_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creator Name"
+          },
+          "funding": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicProjectFunding"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
           },
+          "institution_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Institution Name"
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeaserPhoto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pitching_investor_count": {
+            "default": 0,
+            "title": "Pitching Investor Count",
+            "type": "integer"
+          },
+          "public_page_enabled": {
+            "default": false,
+            "title": "Public Page Enabled",
+            "type": "boolean"
+          },
           "role": {
             "title": "Role",
             "type": "string"
           },
+          "saved_count": {
+            "default": 0,
+            "title": "Saved Count",
+            "type": "integer"
+          },
+          "sector": {
+            "default": "",
+            "title": "Sector",
+            "type": "string"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "enum": [
+                  "IDEA",
+                  "PROTOTYPE",
+                  "PILOT",
+                  "WORKING",
+                  "MARKET"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
+            "type": "string"
+          },
+          "supporting_investor_count": {
+            "default": 0,
+            "title": "Supporting Investor Count",
+            "type": "integer"
+          },
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "tkt_level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tkt Level"
           }
         },
         "required": [
@@ -9399,6 +9683,16 @@
             ],
             "title": "Bio"
           },
+          "cv": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileCv"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "inventions": {
             "items": {
               "$ref": "#/components/schemas/PublicInvention"
@@ -9425,6 +9719,9 @@
             },
             "title": "Relationships",
             "type": "array"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/PublicProfileStats"
           }
         },
         "required": [
@@ -9436,6 +9733,81 @@
           "nothing_published"
         ],
         "title": "PublicProfileResponse",
+        "type": "object"
+      },
+      "PublicProfileStats": {
+        "description": "Aggregated public track-record metrics computed live for a party's portfolio.",
+        "properties": {
+          "active_investor_talks_count": {
+            "default": 0,
+            "title": "Active Investor Talks Count",
+            "type": "integer"
+          },
+          "deal_count": {
+            "default": 0,
+            "title": "Deal Count",
+            "type": "integer"
+          },
+          "in_talk_inventions_count": {
+            "default": 0,
+            "title": "In Talk Inventions Count",
+            "type": "integer"
+          },
+          "published_inventions_count": {
+            "default": 0,
+            "title": "Published Inventions Count",
+            "type": "integer"
+          },
+          "sectors": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Sectors",
+            "type": "array"
+          },
+          "stages": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "supporting_investors_count": {
+            "default": 0,
+            "title": "Supporting Investors Count",
+            "type": "integer"
+          },
+          "tkt_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tkt Max"
+          },
+          "tkt_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tkt Min"
+          },
+          "total_saved_count": {
+            "default": 0,
+            "title": "Total Saved Count",
+            "type": "integer"
+          }
+        },
+        "title": "PublicProfileStats",
         "type": "object"
       },
       "PublicProjectFunding": {
@@ -11103,6 +11475,16 @@
             "maxLength": 2000,
             "title": "Bio",
             "type": "string"
+          },
+          "cv": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileCv"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "expected_version": {
             "title": "Expected Version",
