@@ -1,10 +1,11 @@
 openapi: 3.1.0
 info:
-  title: TemuRiset WhatsApp AI Assistant API Contract
+  title: TemuRiset WhatsApp Gateway & Operator API Contract (069)
   version: 0.1.0
   description: >
-    Webhook boundary for the decoupled Dockerized WhatsApp gateway (WAHA / OpenWA Easy API)
-    and operator-scoped management endpoints for TemuRiset's WhatsApp AI Assistant (spec 069).
+    Inbound webhook boundary for the decoupled Dockerized WhatsApp gateway (WAHA / OpenWA Easy API)
+    and operator allowlist/status endpoints (spec 069). Extended by spec 070 (`daily_usage`),
+    spec 071 (`active_subscriptions` and `/announcements`), and spec 073 (`mcp_servers` / capability counts).
     All errors conform to TemuRiset's single versioned error envelope.
 
 paths:
@@ -65,12 +66,12 @@ paths:
   /api/v1/whatsapp/status:
     get:
       operationId: getWhatsAppAssistantStatus
-      summary: Operator health and capability overview (sanitized, zero secrets)
+      summary: Operator health and gateway readiness overview (sanitized, zero secrets)
       security:
         - sessionCookie: []
       responses:
         "200":
-          description: Current adapter state, gateway connectivity, and registered capability counts.
+          description: Current adapter state and gateway connectivity (extended with daily_usage in 070, active_subscriptions in 071, and capability/MCP counts in 073).
           content:
             application/json:
               schema:
@@ -177,47 +178,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
 
-  /api/v1/whatsapp/announcements:
-    post:
-      operationId: enqueueTargetedWhatsAppAnnouncement
-      summary: Trigger a targeted WhatsApp update strictly to matching opted-in subscribers
-      description: >
-        Enqueues a `whatsapp.targeted_broadcast` worker job for one published innovation whose
-        managing party has enabled investor news (`investor_digest = true`). Only active opted-in
-        WhatsApp subscribers matching the innovation's criteria receive the update, subject to
-        deduplication and per-subscriber daily caps. Unsolicited outreach is never permitted.
-      security:
-        - sessionCookie: []
-      parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateTargetedAnnouncementRequest"
-      responses:
-        "202":
-          description: Targeted announcement job queued.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TargetedAnnouncementResponse"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          description: Innovation is not eligible (draft, archived, suspended, or investor_digest disabled).
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
-        "422":
-          $ref: "#/components/responses/ValidationFailed"
-
 components:
   securitySchemes:
     sessionCookie:
@@ -272,7 +232,6 @@ components:
         session:
           type: string
           maxLength: 64
-          description: Gateway session identifier (e.g., `default`).
         payload:
           type: object
           required: [id, from]
@@ -280,11 +239,9 @@ components:
             id:
               type: string
               maxLength: 160
-              description: Unique external WhatsApp message ID for deduplication.
             from:
               type: string
               maxLength: 128
-              description: Sender chat JID (e.g., `62812...@c.us` or `62812...@s.whatsapp.net`).
             fromMe:
               type: boolean
               default: false
@@ -294,14 +251,12 @@ components:
             type:
               type: string
               default: chat
-              description: Gateway message media type (`chat`/`text` vs media types).
             body:
               type: string
               maxLength: 4096
               default: ""
             timestamp:
               type: integer
-              description: Unix timestamp seconds reported by gateway.
 
     WebhookAckResponse:
       type: object
@@ -321,86 +276,16 @@ components:
 
     WhatsAppStatusResponse:
       type: object
-      required:
-        - whatsapp_adapter
-        - llm_adapter
-        - access_mode
-        - gateway_reachable
-        - capabilities
-        - mcp_servers
-        - active_subscriptions
-        - daily_usage
+      required: [whatsapp_adapter, access_mode, gateway_reachable]
       properties:
         whatsapp_adapter:
           type: string
           enum: [off, loopback-gateway, http-gateway]
-        llm_adapter:
-          type: string
-          enum: [off, loopback-llm, openai-compatible]
         access_mode:
           type: string
           enum: [allowlist, open_investor_intake]
         gateway_reachable:
           type: boolean
-        capabilities:
-          type: object
-          required: [domain_tools, approved_scripts, skills, mcp_tools]
-          properties:
-            domain_tools:
-              type: integer
-            approved_scripts:
-              type: integer
-            skills:
-              type: integer
-            mcp_tools:
-              type: integer
-        mcp_servers:
-          type: array
-          items:
-            type: object
-            required: [id, transport, healthy, allowed_tool_count]
-            properties:
-              id:
-                type: string
-              transport:
-                type: string
-                enum: [streamable_http, stdio]
-              healthy:
-                type: boolean
-              allowed_tool_count:
-                type: integer
-        active_subscriptions:
-          type: object
-          required: [guest_public, registered_investor]
-          properties:
-            guest_public:
-              type: integer
-            registered_investor:
-              type: integer
-        daily_usage:
-          type: object
-          required:
-            - global_tokens_used_today
-            - global_daily_token_limit
-            - zero_token_fast_path_turns_today
-            - off_topic_refusals_today
-            - quota_blocked_turns_today
-          properties:
-            global_tokens_used_today:
-              type: integer
-              minimum: 0
-            global_daily_token_limit:
-              type: integer
-              minimum: 1
-            zero_token_fast_path_turns_today:
-              type: integer
-              minimum: 0
-            off_topic_refusals_today:
-              type: integer
-              minimum: 0
-            quota_blocked_turns_today:
-              type: integer
-              minimum: 0
 
     CreateAllowlistEntryRequest:
       type: object
@@ -412,7 +297,6 @@ components:
           maxLength: 64
         phone_or_jid:
           type: string
-          description: E.164 phone number (e.g., `+6281234567890`) or canonical WhatsApp JID.
           maxLength: 128
         chat_kind:
           type: string
@@ -459,39 +343,6 @@ components:
         next_cursor:
           type: string
           nullable: true
-
-    CreateTargetedAnnouncementRequest:
-      type: object
-      required: [invention_id]
-      properties:
-        invention_id:
-          type: string
-          format: uuid
-        target_tiers:
-          type: array
-          items:
-            type: string
-            enum: [GUEST_PUBLIC, REGISTERED_INVESTOR]
-          default: [REGISTERED_INVESTOR]
-        highlight_note:
-          type: string
-          maxLength: 280
-          nullable: true
-          description: Optional short factual note about why this published update is highlighted (no valuation or investment advice).
-
-    TargetedAnnouncementResponse:
-      type: object
-      required: [operation_id, job_id, eligible_subscriber_count]
-      properties:
-        operation_id:
-          type: string
-          format: uuid
-        job_id:
-          type: string
-          format: uuid
-        eligible_subscriber_count:
-          type: integer
-          minimum: 0
 
     ErrorEnvelope:
       type: object

@@ -1,0 +1,103 @@
+openapi: 3.1.0
+info:
+  title: TemuRiset WhatsApp Targeted Announcements API Contract (071)
+  version: 0.1.0
+  description: >
+    Operator-scoped targeted WhatsApp announcement endpoint and status subscription counters
+    introduced by spec 071 (extending the base WhatsApp contract in spec 069).
+
+paths:
+  /api/v1/whatsapp/announcements:
+    post:
+      operationId: enqueueTargetedWhatsAppAnnouncement
+      summary: Trigger a targeted WhatsApp update strictly to matching opted-in subscribers
+      description: >
+        Enqueues a `whatsapp.targeted_broadcast` worker job for one published innovation whose
+        managing party has enabled investor news (`investor_digest = true`). Only active opted-in
+        WhatsApp subscribers matching the innovation's criteria receive the update, subject to
+        deduplication and per-subscriber daily caps. Unsolicited outreach is never permitted.
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTargetedAnnouncementRequest"
+      responses:
+        "202":
+          description: Targeted announcement job queued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TargetedAnnouncementResponse"
+        "401":
+          description: Unauthenticated.
+        "403":
+          description: Forbidden (requires operator capability).
+        "404":
+          description: Innovation not found.
+        "409":
+          description: Innovation is not eligible (draft, archived, suspended, or investor_digest disabled).
+        "422":
+          description: Validation failed.
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: tr_session
+
+  schemas:
+    CreateTargetedAnnouncementRequest:
+      type: object
+      required: [invention_id]
+      properties:
+        invention_id:
+          type: string
+          format: uuid
+        target_tiers:
+          type: array
+          items:
+            type: string
+            enum: [GUEST_PUBLIC, REGISTERED_INVESTOR]
+          default: [REGISTERED_INVESTOR]
+        highlight_note:
+          type: string
+          maxLength: 280
+          nullable: true
+          description: Optional short factual note about why this published update is highlighted (no valuation or investment advice).
+
+    TargetedAnnouncementResponse:
+      type: object
+      required: [operation_id, job_id, eligible_subscriber_count]
+      properties:
+        operation_id:
+          type: string
+          format: uuid
+        job_id:
+          type: string
+          format: uuid
+        eligible_subscriber_count:
+          type: integer
+          minimum: 0
+
+    ActiveSubscriptionCounts:
+      type: object
+      required: [guest_public, registered_investor]
+      properties:
+        guest_public:
+          type: integer
+          minimum: 0
+        registered_investor:
+          type: integer
+          minimum: 0

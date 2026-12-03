@@ -38,6 +38,7 @@ Never run `speckit-specify` on a seeded spec. `setup-plan.sh` keeps an existing 
 | Revamp 1 | 046–054 | Investor digest, visual system, finder, decision path, bilingual, public page, updates, follow, English app | R2 |
 | Revamp 2: demo feedback | 055–060 | TKT, match breakdown, recommendations, investor finder by product, investor email; two parallel tracks, see [revamp-2-demo-feedback.md](revamp-2-demo-feedback.md) | R2 |
 | Public journey redesign | 061–068 | Public homepage, catalogue, guest and investor innovation detail, subscription guidance, account entry, and innovator profile | R2 |
+| WhatsApp AI assistant | 069–073 | Decoupled WhatsApp gateway foundation, guardrailed agent & token budgets, conversational onboarding & proactive alerts, investor concierge (TKT, docs, pitching), and extensible skills/scripts/MCP | R2 / L |
 
 R1 is complete when the five journeys work with permissioned or visibly synthetic data, every R1 acceptance scenario has recorded evidence, the three compositions pass, and restore and migration are exercised (PRD section 24). A milestone outcome is never claimed from a front-end simulation.
 
@@ -55,6 +56,18 @@ Each page has its own specifications, implementation sequence and acceptance sce
 | Sign-in with a password or email code | `/start?masuk=1` and `/en/start?masuk=1` | [066 specification](../../specs/066-sign-in/spec.md) · [Plan](../../specs/066-sign-in/plan.md) |
 | Verify an email code | `/start/kode` and `/en/start/code` | [067 specification](../../specs/067-email-verification/spec.md) · [Plan](../../specs/067-email-verification/plan.md) |
 | Public innovator profile | `/profiles/{partyId}` and `/en/profiles/{partyId}` | [068 specification](../../specs/068-public-innovator-profile/spec.md) · [Plan](../../specs/068-public-innovator-profile/plan.md) |
+
+## WhatsApp AI assistant handoff (069–073)
+
+Split into five small, independently shippable PRs (`Size: S/M`), with expand-only migrations starting at `0035`. After `070` merges, `073` (extensible capabilities) can proceed in parallel with `071` → `072`. Knowledge Base / RAG is deferred to a follow-up spec (`074+`).
+
+| Slice | Focus | Size | Depends on | Design and delivery |
+| --- | --- | --- | --- | --- |
+| 069 | Gateway foundation, webhook boundary, debounced worker & operator allowlist | M | `004, 005, 006, 007, 050` | [069 specification](../../specs/069-whatsapp-gateway-foundation/spec.md) · [Plan](../../specs/069-whatsapp-gateway-foundation/plan.md) · [ADRs](../../specs/069-whatsapp-gateway-foundation/research.md) |
+| 070 | Zero-LLM fast paths, token budgets, scope guard & bounded agent loop | M | `069, 044` | [070 specification](../../specs/070-whatsapp-agent-guardrails/spec.md) · [Plan](../../specs/070-whatsapp-agent-guardrails/plan.md) |
+| 071 | Guest vs. account onboarding, email OTP linking & proactive investor alerts | M | `070, 009, 018, 046, 051–053, 065, 067` | [071 specification](../../specs/071-whatsapp-onboarding-subscriptions/spec.md) · [Plan](../../specs/071-whatsapp-onboarding-subscriptions/plan.md) |
+| 072 | Investor concierge: discovery, TKT completeness, documents & pitching scheduling | M | `071, 010, 023, 025, 027, 028, 055, 063, 068` | [072 specification](../../specs/072-whatsapp-investor-concierge/spec.md) · [Plan](../../specs/072-whatsapp-investor-concierge/plan.md) |
+| 073 | Progressive-disclosure skills, allowlisted scripts, MCP client & future KB seam | S | `070` | [073 specification](../../specs/073-whatsapp-extensible-capabilities/spec.md) · [Plan](../../specs/073-whatsapp-extensible-capabilities/plan.md) |
 
 ## Dependency graph
 
