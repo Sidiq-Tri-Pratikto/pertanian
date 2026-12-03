@@ -553,6 +553,8 @@ describe('a partner', () => {
     expect(screen.getByRole('button', { name: 'Simpan: Sensor kolam', pressed: false })).toBeVisible();
     expect(screen.getByText('72% cocok')).toBeInTheDocument();
     expect(screen.getAllByText(/\d+% cocok/)).toHaveLength(1);
+    expect(screen.getByText('Sangat sesuai')).toBeVisible();
+    expect(screen.getByText('Detail')).toBeVisible();
     expect(screen.getAllByText('Belum diumumkan')).toHaveLength(2);
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(screen.getByText('Disimpan 0 pengguna terverifikasi')).toBeInTheDocument();

@@ -394,32 +394,90 @@
   align-items: center;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: .35rem .5rem;
-  margin: 0 1.2rem .75rem;
-  padding: .45rem .65rem .45rem .78rem;
+  gap: .5rem .65rem;
+  margin: 0 1.2rem .8rem;
+  padding: .52rem .72rem;
   border: 1px solid var(--tr-sys-color-selected-border);
-  border-radius: var(--tr-sys-radius-control);
+  border-radius: .875rem;
   background: var(--tr-sys-color-selected-surface);
   color: var(--tr-sys-color-selected-foreground);
   font: inherit;
-  font-size: .875rem;
-  font-weight: var(--tr-ref-weight-semibold);
+  text-align: start;
   min-height: var(--tr-sys-size-controlComfort);
   cursor: pointer;
   transition: background-color .16s ease, border-color .16s ease;
 }
-.fitButton > span { display: inline-flex; gap: .4rem; align-items: center; }
-.fitButton strong {
-  border-radius: 1rem;
-  background: var(--tr-ref-color-teal-800);
-  color: var(--tr-sys-color-surface);
-  padding: .16rem .62rem;
-  font-size: .8125rem;
+.fitRing {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.fitRingSvg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.fitRingTrack {
+  fill: none;
+  stroke: rgba(15, 118, 110, .18);
+  stroke-width: 4;
+}
+.fitRingArc {
+  fill: none;
+  stroke: var(--tr-ref-color-teal-700);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.fitRingValue {
+  position: absolute;
+  font-size: .75rem;
+  font-weight: var(--tr-ref-weight-bold);
+  color: var(--tr-ref-color-teal-800);
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.fitButton:hover {
+.fitMeta {
+  display: grid;
+  flex: 1 1 5.5rem;
+  min-width: 0;
+  gap: .08rem;
+}
+.fitTitle {
+  font-size: .9rem;
+  font-weight: var(--tr-ref-weight-bold);
+  color: var(--tr-ref-color-teal-800);
+  line-height: 1.2;
+}
+.fitLevel {
+  font-size: .78rem;
+  font-weight: var(--tr-ref-weight-regular);
+  color: var(--tr-sys-color-text-secondary);
+  line-height: 1.25;
+}
+.fitDetailPill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: .32rem;
+  padding: .36rem .78rem;
+  border: 1px solid var(--tr-sys-color-selected-border);
+  border-radius: 999px;
   background: var(--tr-sys-color-surface);
-  border-color: var(--tr-ref-color-teal-800);
+  color: var(--tr-ref-color-teal-800);
+  font-size: .8125rem;
+  font-weight: var(--tr-ref-weight-semibold);
+  line-height: 1.2;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .06);
+  transition: border-color .16s ease, background-color .16s ease;
+}
+.fitButton:hover {
+  border-color: var(--tr-ref-color-teal-700);
+}
+.fitButton:hover .fitDetailPill {
+  border-color: var(--tr-ref-color-teal-700);
 }
 .fitButton:focus-visible, .backButton:focus-visible { outline: 2px solid var(--tr-sys-color-focus); outline-offset: 2px; }
 .backHead {
@@ -454,7 +512,7 @@
 .track[data-unknown='true'] { height: 1px; border-top: 1px dashed var(--tr-sys-color-border-decorative); background: transparent; }
 .backButton { align-self: flex-start; margin: 0 1.2rem 1rem; }
 @media (prefers-reduced-motion: reduce) {
-  .fitButton, .flipStage, .cardFront[aria-hidden='true'], .cardBack[aria-hidden='true'] { transition: none; }
+  .fitButton, .fitDetailPill, .flipStage, .cardFront[aria-hidden='true'], .cardBack[aria-hidden='true'] { transition: none; }
 }
 .notice { padding: var(--tr-ref-space-24); }
 .errorReference { display: block; margin-top: var(--tr-ref-space-4); }
