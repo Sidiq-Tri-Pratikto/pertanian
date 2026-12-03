@@ -553,6 +553,8 @@ describe('a partner', () => {
     expect(screen.getByRole('button', { name: 'Simpan: Sensor kolam', pressed: false })).toBeVisible();
     expect(screen.getByText('72% cocok')).toBeInTheDocument();
     expect(screen.getAllByText(/\d+% cocok/)).toHaveLength(1);
+    expect(screen.getByText('Sangat sesuai')).toBeVisible();
+    expect(screen.getByText('Detail')).toBeVisible();
     expect(screen.getAllByText('Belum diumumkan')).toHaveLength(2);
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(screen.getByText('Disimpan 0 pengguna terverifikasi')).toBeInTheDocument();
@@ -569,6 +571,7 @@ describe('a partner', () => {
     fireEvent.keyDown(back.getByRole('button', { name: 'Kembali ke inovasi' }), { key: 'Escape' });
     expect(toggle).toHaveFocus();
     expect(screen.queryByRole('button', { name: 'Kembali ke inovasi' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Kelola mandat' })).toBeNull();
   });
 
   it('keeps the innovation and its funding available when private saves cannot load', async () => {
@@ -579,6 +582,8 @@ describe('a partner', () => {
     expect(screen.getByRole('link', { name: 'Lihat inovasi Penyiram tanaman otomatis' })).toBeVisible();
     expect(screen.getByRole('button', { name: /Muat ulang simpanan/ })).toBeVisible();
     expect(screen.queryByRole('link', { name: /Masuk untuk simpan/ })).toBeNull();
+    expect(screen.getByText('Kecocokan dengan kriteria Anda belum bisa dihitung.')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Kelola mandat' })).toHaveAttribute('href', '/opportunities');
   });
 
   it('can open Jelajahi separately', async () => {

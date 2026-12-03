@@ -29,8 +29,20 @@ type CardProps = {
   showBookmark?: boolean;
 };
 
+const RING_RADIUS = 18;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
 function investorCount(count: number, positive: (n: number) => string, zero: string) {
   return count === 0 ? zero : positive(count);
+}
+
+function fitLevelLabel(
+  percent: number,
+  words: Pick<ReturnType<typeof messagesFor>['homepage'], 'fitStrong' | 'fitPotential' | 'fitWeak'>,
+) {
+  if (percent >= 70) return words.fitStrong;
+  if (percent >= 50) return words.fitPotential;
+  return words.fitWeak;
 }
 
 function CardMetric({ label, count, description, meaning, icon, locale, align, showInfo = false }: {
@@ -198,8 +210,25 @@ export function InnovationCard({ item, locale, match, actingPartyId, saved, list
           {hasBreakdown && percent != null && (
             <button ref={trigger} type="button" className={styles.fitButton}
               aria-controls={`kecocokan-${item.id}`} aria-expanded={flipped} onClick={() => turnCard(true)}>
-              <span><Icon name="refresh" size="small" />{words.openFit}</span>
-              <strong>{words.fitScore(percent)}</strong>
+              <span className={styles.fitRing} aria-hidden="true">
+                <svg viewBox="0 0 44 44" className={styles.fitRingSvg} focusable="false">
+                  <circle cx="22" cy="22" r={RING_RADIUS} className={styles.fitRingTrack} />
+                  <circle cx="22" cy="22" r={RING_RADIUS} className={styles.fitRingArc}
+                    strokeDasharray={RING_CIRCUMFERENCE}
+                    strokeDashoffset={RING_CIRCUMFERENCE * (1 - Math.max(0, Math.min(100, percent)) / 100)} />
+                </svg>
+                <span className={styles.fitRingValue}>{percent}%</span>
+              </span>
+              <span className={styles.fitMeta}>
+                <span className={styles.fitTitle}>{words.fitLabel}</span>
+                <span className={styles.fitLevel}>{fitLevelLabel(percent, words)}</span>
+              </span>
+              <span className={styles.fitDetailPill} aria-hidden="true">
+                <Icon name="refresh" size="small" />
+                {words.fitDetail}
+              </span>
+              <span className="tr-sr">{words.openFit}</span>
+              <span className="tr-sr">{words.fitScore(percent)}</span>
               <span className="tr-sr" lang={item.content_locale}>{item.title}</span>
             </button>
           )}
