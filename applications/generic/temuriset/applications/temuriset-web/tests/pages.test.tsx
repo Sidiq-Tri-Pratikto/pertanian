@@ -338,11 +338,13 @@ describe('a visitor who is not signed in', () => {
     expect(screen.getByRole('radio', { name: /Investor/ })).toBeChecked();
   });
 
-  it('signs in with only an email', async () => {
+  it('offers password sign-in and a code alternative', async () => {
     render((await StartPage({ searchParams: Promise.resolve({ masuk: '1' }) })) as ReactElement);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Masuk ke TemuRiset' })).toBeInTheDocument();
     expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.getByLabelText(/Kata sandi/)).toHaveAttribute('autocomplete', 'current-password');
+    expect(screen.getByRole('link', { name: 'Masuk dengan kode email' })).toHaveAttribute('href', '/start?masuk=1&metode=kode');
     expect(screen.getByRole('link', { name: 'Daftar' })).toHaveAttribute('href', '/start');
   });
 

@@ -12,7 +12,7 @@ from app.access.service.service import capabilities_for, create_personal_party, 
 from app.core import clock
 from app.core.errors import codes as error_codes
 from app.core.errors.base import AppError, NotFoundError, UnauthenticatedError
-from app.core.locale import as_locale
+from app.core.locale import as_locale, locale
 from app.core.settings import Settings
 from app.identity.model.models import AccountModel, Principal
 from app.identity.model.schema import (
@@ -20,6 +20,7 @@ from app.identity.model.schema import (
     CodeRequest,
     MembershipResponse,
     MeResponse,
+    PasswordLoginRequest,
     UpdateMeRequest,
     VerifyRequest,
 )
@@ -41,7 +42,7 @@ from app.identity.service.mailbox_service import (
     MailUnavailableError,
     mailbox_for,
 )
-from app.identity.service.passwords import hash_password
+from app.identity.service.passwords import hash_password, password_matches
 from app.platform.service.versions import StaleVersionError
 
 CODE_LIFETIME = timedelta(minutes=10)
@@ -88,6 +89,12 @@ class CodeInvalidError(AppError):
         super().__init__(public_fields={"attempts_left": attempts_left})
 
 
+class InvalidCredentialsError(AppError):
+    """The combination of email and password cannot start a session."""
+
+    code = error_codes.APP_INVALID_CREDENTIALS
+
+
 class CodeExpiredError(AppError):
     """No usable code: expired, used up, or never sent."""
 
@@ -99,13 +106,21 @@ class RateLimitedError(AppError):
 
     code = error_codes.APP_RATE_LIMITED
 
-    def __init__(self, retry_after_seconds: int) -> None:
+    def __init__(self, retry_after_seconds: int, *, password: bool = False) -> None:
         """Say when the window frees up.
 
         Args:
             retry_after_seconds (int): Seconds until another request is allowed.
+            password (bool, optional): Use password sign-in throttling copy. Defaults to False.
         """
-        super().__init__()
+        message = None
+        if password:
+            message = (
+                "Too many sign-in attempts. Try again later."
+                if locale() == "en"
+                else "Terlalu banyak percobaan masuk. Coba lagi nanti."
+            )
+        super().__init__(message)
         self.recovery["retry_after_seconds"] = retry_after_seconds
 
 
@@ -234,6 +249,26 @@ class IdentityService:
                 wait = (oldest + RATE_WINDOW - clock.now()).total_seconds()
                 raise RateLimitedError(max(1, math.ceil(wait)))
 
+    async def password_login(self, request: PasswordLoginRequest, client_address: str) -> tuple[str, Principal]:
+        """Verify a password only for an active, verified user and start a regular session."""
+        email_key, address_key = hash_address(request.email), hash_address(client_address)
+        window = timedelta(minutes=15)
+        if await self.repository.password_limit(email_key, address_key, clock.now() - window):
+            raise RateLimitedError(int(window.total_seconds()), password=True)
+        account = await self.repository.find_account_by_email(request.email, lock=True)
+        eligible = (
+            account is not None
+            and account.status == "active"
+            and account.kind == "user"
+            and account.email_verified_at is not None
+        )
+        stored = account.password_hash if eligible and account is not None else None
+        if not await password_matches(request.password, stored) or account is None:
+            await self.repository.record_password_failure(email_key, address_key)
+            await self.session.commit()
+            raise InvalidCredentialsError()
+        return await self._personal_session(account.id, await personal_party_id(self.session, account.id))
+
     async def verify(self, request: VerifyRequest, browser_token: str | None = None) -> tuple[str, Principal]:
         """Check a code and start a session; a first sign-up creates the account and its personal party.
 
@@ -277,14 +312,17 @@ class IdentityService:
             )
         else:
             party_id = await personal_party_id(self.session, account.id)
+        return await self._personal_session(account.id, party_id)
+
+    async def _personal_session(self, account_id: UUID, party_id: UUID) -> tuple[str, Principal]:
         token = new_token()
-        session_id = await self._start_session(account.id, token, party_id)
+        session_id = await self._start_session(account_id, token, party_id)
         return token, Principal(
-            account_id=account.id,
+            account_id=account_id,
             session_id=session_id,
             personal_party_id=party_id,
             active_party_id=party_id,
-            capabilities=await capabilities_for(self.session, account.id, party_id) or frozenset(),
+            capabilities=await capabilities_for(self.session, account_id, party_id) or frozenset(),
         )
 
     async def _start_session(self, account_id: UUID, token: str, party_id: UUID) -> UUID:

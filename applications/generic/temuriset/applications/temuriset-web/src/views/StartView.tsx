@@ -4,19 +4,20 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 
-import { send } from '@/api/client';
+import { send, type Me } from '@/api/client';
 import { ApiError } from '@/api/errors';
 import { Button } from '@/components/tr/Button';
 import { ChoiceGroup } from '@/components/tr/ChoiceGroup';
 import { Disclosure } from '@/components/tr/Disclosure';
 import { ErrorSummary } from '@/components/tr/ErrorSummary';
 import { TextField } from '@/components/tr/TextField';
+import { forgetPersona } from '@/features/actions';
 import { carriedEmail, forgetEmail, subscribeNever } from '@/features/i18n/carry';
 import { useLocale, useMessages } from '@/features/i18n/LocaleProvider';
-import { localHref } from '@/features/i18n/locale';
+import { localHref, rememberLocale } from '@/features/i18n/locale';
 import type { Messages } from '@/features/i18n/messages';
-import { readPersona, type Persona } from '@/features/persona';
-import { codeRequest, EMAIL_PATTERN, parsePending, readPendingRaw, savePending, startPath, type PendingSignIn } from '@/features/signIn';
+import { homeFor, readPersona, type Persona } from '@/features/persona';
+import { clearPending, codeRequest, EMAIL_PATTERN, parsePending, readPendingRaw, savePending, startPath, type PendingSignIn } from '@/features/signIn';
 import { EntryShell } from '@/views/public-journey/EntryShell';
 import styles from '@/views/public-journey/entry.module.css';
 
@@ -41,6 +42,7 @@ type StartViewProps = {
   mode: 'sign_up' | 'sign_in';
   returnTo: string | null;
   editEmail?: boolean;
+  emailCode?: boolean;
   /** The demo picker, when this deployment runs the labelled demo. */
   demo?: ReactNode;
 };
@@ -53,7 +55,7 @@ const FIELD_ID = { persona: 'persona-inovator', nama: 'nama', email: 'email', pa
  * S01: choose how to use TemuRiset, say who you are and where to send the code. No organization or affiliation is
  * asked (UX-01). Every typed value stays after a failure (UX-09).
  */
-export function StartView({ persona, mode, returnTo, editEmail = false, demo }: StartViewProps) {
+export function StartView({ persona, mode, returnTo, editEmail = false, emailCode = false, demo }: StartViewProps) {
   const router = useRouter();
   const page = useLocale();
   const messages = useMessages();
@@ -75,13 +77,14 @@ export function StartView({ persona, mode, returnTo, editEmail = false, demo }: 
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
 
-  function validate(selected: string | null): Errors {
+  function validate(chosen: string | null): Errors {
     const found: Errors = {};
     if (signUp && !name.trim()) found.nama = words.errorName;
     if (!EMAIL_PATTERN.test(email.trim())) found.email = words.errorEmail;
     if (signUp && !password) found.password = words.enterPassword;
     else if (signUp && (Array.from(password).length < 12 || Array.from(password).length > 128)) found.password = words.passwordHint;
-    if (signUp && !selected) found.persona = words.errorPersona;
+    if (!signUp && !emailCode && !password) found.password = words.enterPassword;
+    if (signUp && !chosen) found.persona = words.errorPersona;
     return found;
   }
 
@@ -104,7 +107,7 @@ export function StartView({ persona, mode, returnTo, editEmail = false, demo }: 
       setAttempt((count) => count + 1);
       return;
     }
-    const nextPending: PendingSignIn = signUp
+    const pending: PendingSignIn = signUp
       ? {
           email: email.trim(),
           purpose: 'sign_up',
@@ -117,8 +120,18 @@ export function StartView({ persona, mode, returnTo, editEmail = false, demo }: 
       : { email: email.trim(), purpose: 'sign_in', locale: page, returnTo };
     setBusy(true);
     try {
-      await send('POST', '/api/v1/auth/code', signUp ? { ...codeRequest(nextPending), password } : codeRequest(nextPending));
-      savePending(nextPending);
+      if (!signUp && !emailCode) {
+        const me = await send<Me>('POST', '/api/v1/auth/password', { email: pending.email, password });
+        clearPending();
+        forgetEmail();
+        rememberLocale(page);
+        await forgetPersona();
+        router.replace(returnTo ?? homeFor(readPersona(me.account.persona) ?? 'inovator'));
+        router.refresh();
+        return;
+      }
+      await send('POST', '/api/v1/auth/code', signUp ? { ...codeRequest(pending), password } : codeRequest(pending));
+      savePending(pending);
       forgetEmail();
       router.push(localHref(page, '/start/kode'));
     } catch (error) {
@@ -136,11 +149,11 @@ export function StartView({ persona, mode, returnTo, editEmail = false, demo }: 
 
   return (
     <EntryShell
-      step="email"
-      path={startPath(mode, returnTo, editEmail)}
+      step={signUp || emailCode ? 'email' : undefined}
+      path={startPath(mode, returnTo, editEmail, emailCode)}
       emailToCarry={email}
       title={signUp ? words.titleSignUp : words.titleSignIn}
-      subtitle={signUp ? words.subtitleSignUp : words.subtitleSignIn}>
+      subtitle={signUp ? words.subtitleSignUp : emailCode ? words.subtitleSignIn : words.passwordSignIn}>
       {summary.length || failure ? (
         <ErrorSummary errors={summary} focusKey={attempt}>
           {failure}
@@ -152,10 +165,7 @@ export function StartView({ persona, mode, returnTo, editEmail = false, demo }: 
             id="nama"
             label={words.name}
             value={name}
-            onChange={(v) => {
-              setName(v);
-              clearError('nama');
-            }}
+            onChange={(v) => { setName(v); clearError('nama'); }}
             error={errors.nama}
             autoComplete="name"
             maxLength={80}
@@ -167,27 +177,21 @@ export function StartView({ persona, mode, returnTo, editEmail = false, demo }: 
           type="email"
           label={words.email}
           value={email}
-          onChange={(v) => {
-            setEmail(v);
-            clearError('email');
-          }}
+          onChange={(v) => { setEmail(v); clearError('email'); }}
           error={errors.email}
           autoComplete="email"
           required
         />
-        {signUp && (
+        {(signUp || !emailCode) && (
           <TextField
             id="password"
             type="password"
             label={words.password}
             value={password}
-            onChange={(v) => {
-              setPassword(v);
-              clearError('password');
-            }}
+            onChange={(v) => { setPassword(v); clearError('password'); }}
             error={errors.password}
-            hint={words.passwordHint}
-            autoComplete="new-password"
+            hint={signUp ? words.passwordHint : undefined}
+            autoComplete={signUp ? 'new-password' : 'current-password'}
             required
           />
         )}
@@ -197,24 +201,24 @@ export function StartView({ persona, mode, returnTo, editEmail = false, demo }: 
             name="persona"
             options={personaChoices(words)}
             value={chosen ?? undefined}
-            onChange={(v) => {
-              setPersona(v);
-              clearError('persona');
-            }}
+            onChange={(v) => { setPersona(v); clearError('persona'); }}
             error={errors.persona}
             required
           />
         )}
-        <Button type="submit" intent="primary" busy={busy} busyLabel={signUp ? words.working : words.sending}>
-          {signUp ? words.signUp : words.send}
+        <Button type="submit" intent="primary" busy={busy} busyLabel={emailCode ? words.sending : words.working}>
+          {signUp ? words.signUp : emailCode ? words.send : words.signIn}
         </Button>
       </form>
       <div className={styles.links}>
+        {!signUp && (
+          <Link className="tr-link" href={localHref(page, startPath('sign_in', returnTo, false, !emailCode))}>
+            {emailCode ? words.usePassword : words.useCode}
+          </Link>
+        )}
         <p>
           {signUp ? words.haveAccount : words.noAccount}
-          <Link className="tr-link" href={otherMode}>
-            {signUp ? words.signIn : words.signUp}
-          </Link>
+          <Link className="tr-link" href={otherMode}>{signUp ? words.signIn : words.signUp}</Link>
         </p>
       </div>
       {demo ? <Disclosure label={messages.demo.title}>{demo}</Disclosure> : null}
