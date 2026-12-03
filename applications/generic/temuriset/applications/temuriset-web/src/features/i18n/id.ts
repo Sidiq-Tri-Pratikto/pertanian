@@ -138,9 +138,9 @@ export const id = {
   },
   code: {
     title: 'Masukkan kode verifikasi',
-    subtitle: (email: string) => `Kami mengirim kode enam angka ke ${email}. Kode berlaku 10 menit.`,
+    sentTo: 'Kode enam angka dikirim ke',
     label: 'Kode verifikasi',
-    hint: 'Enam angka dari email TemuRiset.',
+    hint: 'Kode berlaku selama 10 menit.',
     invalidFormat: 'Isi kode verifikasi enam angka dari email Anda.',
     wrong: (left: number) => `Kode tidak cocok. Sisa percobaan: ${left}.`,
     resendIn: (minutes: number) => `Kode baru dapat diminta dalam ${minutes} menit.`,
