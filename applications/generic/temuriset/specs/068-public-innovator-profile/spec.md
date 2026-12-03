@@ -1,6 +1,6 @@
 # 068 · Public innovator profile
 
-**Status**: Draft for implementation
+**Status**: Implemented
 
 **Depends on**: 006, 009, 028, 030, 031, 032, 050, 063
 
