@@ -1,8 +1,8 @@
 """Password registration, password sign-in, throttling, and privacy protection (specs 065-066)."""
 
 import asyncio
-from datetime import timedelta
 import re
+from datetime import timedelta
 
 import pytest
 from httpx import AsyncClient
