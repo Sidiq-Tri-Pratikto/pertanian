@@ -144,9 +144,9 @@ export const en: Messages = {
   },
   code: {
     title: 'Enter the verification code',
-    subtitle: (email: string) => `We sent a six-digit code to ${email}. It is valid for 10 minutes.`,
+    sentTo: 'We sent a six-digit code to',
     label: 'Verification code',
-    hint: 'Six digits from the TemuRiset email.',
+    hint: 'Your code is valid for 10 minutes.',
     invalidFormat: 'Enter the six-digit verification code from your email.',
     wrong: (left: number) => `The code does not match. Attempts left: ${left}.`,
     resendIn: (minutes: number) => `You can ask for a new code in ${minutes} minutes.`,

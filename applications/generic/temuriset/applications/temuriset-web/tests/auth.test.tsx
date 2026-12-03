@@ -5,7 +5,7 @@ import { ContextSwitcher } from '@/components/tr/ContextSwitcher';
 import { SummaryList } from '@/components/tr/SummaryList';
 import { AcceptInvitationButton, AccountForm, CreateOrganizationForm, InviteForm, RevokeButton, SignOutButton } from '@/features/AccountForms';
 import { ContextBar } from '@/features/ContextBar';
-import { savePending } from '@/features/signIn';
+import { parsePending, savePending } from '@/features/signIn';
 import { CodeView } from '@/views/CodeView';
 import { StartView } from '@/views/StartView';
 
@@ -125,6 +125,16 @@ describe('sign-up (S01)', () => {
       '/start?masuk=1&kembali=%2Fcari%3Fq%3Dair%23inovasi-1&metode=kode',
     );
   });
+  it('ignores a pending registration on independent starts and unrelated correction links', () => {
+    savePending({ purpose: 'sign_up', email: 'typo@example.com', display_name: 'Rani', persona: 'mitra', returnTo: '/settings' });
+    const { rerender } = render(<StartView persona={null} mode="sign_up" returnTo="/settings" />);
+    expect(screen.getByRole('textbox', { name: /Email/ })).toHaveValue('');
+    expect(screen.getByRole('textbox', { name: /Nama/ })).toHaveValue('');
+    rerender(<StartView persona={null} mode="sign_up" returnTo="/" editEmail />);
+    expect(screen.getByRole('textbox', { name: /Email/ })).toHaveValue('');
+    rerender(<StartView persona={null} mode="sign_in" returnTo="/settings" editEmail />);
+    expect(screen.getByRole('textbox', { name: /Email/ })).toHaveValue('');
+  });
 });
 
 describe('the code screen', () => {
@@ -132,10 +142,16 @@ describe('the code screen', () => {
     savePending({ email: 'rani@example.com', purpose: 'sign_up', display_name: 'Rani', locale: 'id', time_zone: 'Asia/Jakarta', persona: 'mitra', returnTo: null });
   });
 
+  it('keeps the original destination when correcting a sign-in email', () => {
+    savePending({ email: 'rani@example.com', purpose: 'sign_in', returnTo: '/#inovasi-1' });
+    render(<CodeView />);
+    expect(screen.getByRole('link', { name: 'Ubah email' })).toHaveAttribute('href', '/start?masuk=1&kembali=%2F%23inovasi-1&ubah=1');
+  });
+
   it('says where the code went', () => {
     render(<CodeView />);
 
-    expect(screen.getByText(/Kami mengirim kode enam angka ke rani@example.com/)).toBeInTheDocument();
+    expect(screen.getByText('rani@example.com')).toBeInTheDocument();
   });
 
   it('focuses the summary on a wrong code, states the attempts left and keeps the code typed (UX-09)', async () => {
@@ -156,7 +172,6 @@ describe('the code screen', () => {
     const user = userEvent.setup();
     replies = [
       { status: 422, body: failure('CODE_EXPIRED', 'Kode verifikasi sudah tidak berlaku. Minta kode baru lalu masukkan kode tersebut.') },
-      { status: 202, body: { sent: true } },
     ];
     render(<CodeView />);
 
@@ -164,10 +179,35 @@ describe('the code screen', () => {
     await user.click(screen.getByRole('button', { name: 'Masuk' }));
     const summary = await screen.findByRole('group', { name: 'Masih ada yang perlu diperbaiki' });
     expect(summary).toHaveTextContent('Minta kode baru');
-    await user.click(within(summary).getByRole('button', { name: 'Kirim ulang kode' }));
+    const request = Promise.withResolvers<Response>();
+    fetchMock.mockReturnValueOnce(request.promise);
+    const retry = within(summary).getByRole('button', { name: 'Kirim ulang kode' });
+    expect(screen.getAllByRole('button', { name: 'Kirim ulang kode' })).toHaveLength(1);
+    await user.dblClick(retry);
+    expect(retry).toHaveAttribute('aria-busy', 'true');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    request.resolve(new Response(null, { status: 204 }));
 
     expect(await screen.findByText('Kode baru sudah dikirim')).toBeInTheDocument();
-    expect(sent(1)).toMatchObject({ path: '/api/v1/auth/code', body: { email: 'rani@example.com', purpose: 'sign_up', persona: 'mitra' } });
+    expect(sent(1)).toMatchObject({ path: '/api/v1/auth/code', body: { email: 'rani@example.com', purpose: 'sign_up', persona: 'mitra', resend: true } });
+    expect(screen.getByRole('textbox', { name: /Kode verifikasi/ })).toHaveValue('');
+  });
+
+  it('sends one code for repeated resend clicks and clears old success feedback on failure', async () => {
+    const user = userEvent.setup();
+    render(<CodeView />);
+    const request = Promise.withResolvers<Response>();
+    fetchMock.mockReturnValueOnce(request.promise);
+    const resend = screen.getByRole('button', { name: 'Kirim ulang kode' });
+    await user.dblClick(resend);
+    expect(resend).toBeDisabled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    request.resolve(new Response(null, { status: 204 }));
+    expect(await screen.findByText('Kode baru sudah dikirim')).toBeInTheDocument();
+    replies = [{ status: 429, body: failure('RATE_LIMITED', 'Mohon tunggu.') }];
+    await user.click(resend);
+    expect(await screen.findByText('Mohon tunggu.')).toBeInTheDocument();
+    expect(screen.queryByText('Kode baru sudah dikirim')).not.toBeInTheDocument();
   });
 
   it('rejects anything but six digits before asking the service', async () => {
@@ -192,6 +232,27 @@ describe('the code screen', () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/discover'));
     expect(forgetPersona).toHaveBeenCalled();
     expect(sessionStorage.getItem('tr_masuk')).toBeNull();
+  });
+
+  it('keeps the return to the originating card after clearing verified signup state', async () => {
+    const user = userEvent.setup();
+    const returnTo = '/en/search?q=Alya#inovasi-rute';
+    savePending({ email: 'rani@example.com', purpose: 'sign_up', returnTo });
+    replies = [{ status: 200, body: makeMe({ persona: 'mitra' }) }];
+    const view = render(<CodeView />);
+    await user.type(screen.getByLabelText(/Kode verifikasi/), '001234');
+    await user.click(screen.getByRole('button', { name: 'Masuk' }));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(returnTo));
+    expect(sent()).toMatchObject({ path: '/api/v1/auth/verify', body: { email: 'rani@example.com', code: '001234' } });
+    view.rerender(<CodeView />);
+    expect(router.replace.mock.calls).toEqual([[returnTo]]);
+  });
+
+  it('rejects malformed handoffs and drops nonlocal return destinations', () => {
+    const pending = { email: 'rani@example.com', purpose: 'sign_in', returnTo: 'https://example.com' };
+    expect(parsePending(JSON.stringify(pending))?.returnTo).toBeNull();
+    expect(parsePending(JSON.stringify({ ...pending, email: 'not an address' }))).toBeNull();
+    expect(parsePending(JSON.stringify({ ...pending, persona: {} }))).toBeNull();
   });
 
   it('sends a visitor with nothing pending back to the start', async () => {

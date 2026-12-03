@@ -23,7 +23,7 @@ for (const [persona, home, heading] of [
     const email = uniqueEmail(persona);
 
     await startSignUp(page, persona, email);
-    await expect(page.getByText(`Kami mengirim kode enam angka ke ${email}`)).toBeVisible();
+    await expect(page.getByText(email, { exact: true })).toBeVisible();
     await page.getByRole('textbox', { name: /Kode verifikasi/ }).fill(await latestCode(page.request, email));
     await page.getByRole('button', { name: 'Masuk' }).click();
 
