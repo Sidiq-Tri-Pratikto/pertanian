@@ -312,14 +312,17 @@ class IdentityService:
             )
         else:
             party_id = await personal_party_id(self.session, account.id)
+        return await self._personal_session(account.id, party_id)
+
+    async def _personal_session(self, account_id: UUID, party_id: UUID) -> tuple[str, Principal]:
         token = new_token()
-        session_id = await self._start_session(account.id, token, party_id)
+        session_id = await self._start_session(account_id, token, party_id)
         return token, Principal(
-            account_id=account.id,
+            account_id=account_id,
             session_id=session_id,
             personal_party_id=party_id,
             active_party_id=party_id,
-            capabilities=await capabilities_for(self.session, account.id, party_id) or frozenset(),
+            capabilities=await capabilities_for(self.session, account_id, party_id) or frozenset(),
         )
 
     async def _start_session(self, account_id: UUID, token: str, party_id: UUID) -> UUID:
