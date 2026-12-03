@@ -71,6 +71,7 @@ export const en: Messages = {
     investorWorkspace: 'Investor workspace',
     fitScore: (percent: number) => `${percent}% fit`,
     noFit: 'There is not enough information to estimate a fit with your criteria.',
+    manageMandates: 'Manage mandates',
     saveCount: (count: number) => `Saved by ${count.toLocaleString('en-GB')} ${count === 1 ? 'person' : 'people'}`,
     savedLabel: 'Saved', talksLabel: 'In talks', backersLabel: 'Backers',
     savedBy: (count: number) => `Saved by ${count.toLocaleString('en-GB')} verified ${count === 1 ? 'user' : 'users'}`,

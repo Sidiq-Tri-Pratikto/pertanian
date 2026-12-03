@@ -394,22 +394,33 @@
   align-items: center;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: .25rem .5rem;
+  gap: .35rem .5rem;
   margin: 0 1.2rem .75rem;
-  padding: .44rem .75rem;
+  padding: .45rem .65rem .45rem .78rem;
   border: 1px solid var(--tr-sys-color-selected-border);
   border-radius: var(--tr-sys-radius-control);
-  background: var(--tr-sys-color-surface);
+  background: var(--tr-sys-color-selected-surface);
   color: var(--tr-sys-color-selected-foreground);
   font: inherit;
   font-size: .875rem;
   font-weight: var(--tr-ref-weight-semibold);
   min-height: var(--tr-sys-size-controlComfort);
   cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease;
 }
 .fitButton > span { display: inline-flex; gap: .4rem; align-items: center; }
-.fitButton strong { border-radius: 1rem; background: var(--tr-sys-color-selected-surface); padding: .12rem .55rem; }
-.fitButton:hover { background: var(--tr-sys-color-selected-surface); }
+.fitButton strong {
+  border-radius: 1rem;
+  background: var(--tr-ref-color-teal-800);
+  color: var(--tr-sys-color-surface);
+  padding: .16rem .62rem;
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.fitButton:hover {
+  background: var(--tr-sys-color-surface);
+  border-color: var(--tr-ref-color-teal-800);
+}
 .fitButton:focus-visible, .backButton:focus-visible { outline: 2px solid var(--tr-sys-color-focus); outline-offset: 2px; }
 .backHead {
   padding: 1.1rem 1.2rem .85rem;
@@ -443,11 +454,13 @@
 .track[data-unknown='true'] { height: 1px; border-top: 1px dashed var(--tr-sys-color-border-decorative); background: transparent; }
 .backButton { align-self: flex-start; margin: 0 1.2rem 1rem; }
 @media (prefers-reduced-motion: reduce) {
-  .flipStage, .cardFront[aria-hidden='true'], .cardBack[aria-hidden='true'] { transition: none; }
+  .fitButton, .flipStage, .cardFront[aria-hidden='true'], .cardBack[aria-hidden='true'] { transition: none; }
 }
 .notice { padding: var(--tr-ref-space-24); }
 .errorReference { display: block; margin-top: var(--tr-ref-space-4); }
 .errorReference, .fitNotice { font-size: .875rem; color: var(--tr-sys-color-text-secondary); }
+.fitNotice { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .75rem; }
+.fitNotice a { font-weight: var(--tr-ref-weight-semibold); }
 .footerInner { padding-block: var(--tr-ref-space-12); color: var(--tr-sys-color-text-secondary); }
 
 @media (min-width: 48rem) {

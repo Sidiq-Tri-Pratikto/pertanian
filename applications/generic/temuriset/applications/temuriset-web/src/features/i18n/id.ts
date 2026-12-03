@@ -65,6 +65,7 @@ export const id = {
     investorWorkspace: 'Ruang investor',
     fitScore: (percent: number) => `${percent}% cocok`,
     noFit: 'Kecocokan dengan kriteria Anda belum bisa dihitung.',
+    manageMandates: 'Kelola mandat',
     saveCount: (count: number) => `Disimpan ${count.toLocaleString('id-ID')} orang`,
     savedLabel: 'Disimpan', talksLabel: 'Diskusi', backersLabel: 'Pendukung',
     savedBy: (count: number) => `Disimpan ${count.toLocaleString('id-ID')} pengguna terverifikasi`,
