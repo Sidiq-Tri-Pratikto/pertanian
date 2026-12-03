@@ -30,7 +30,7 @@ Use the existing TemuRiset teal and slate palette, logo, typography and focus st
 | Catalogue action | Lihat semua katalog | View full catalogue |
 | Maker action | Ajukan inovasi | Submit an innovation |
 | Monthly selection heading | Stars of the month | Stars of the month |
-| Public detail / investor fit | Lihat inovasi / Lihat kecocokan | View innovation / View match |
+| Public detail / investor fit | Lihat inovasi / Kecocokan · Detail | View innovation / Match · Detail |
 
 ## Monthly selection and catalogue access
 
