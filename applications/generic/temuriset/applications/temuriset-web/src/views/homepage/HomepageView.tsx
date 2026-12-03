@@ -114,7 +114,12 @@ function Spotlight({ locale, spotlight, investor, actingPartyId }: HomepageProps
             actingPartyId={investor ? actingPartyId : undefined} saved={state.savedIds?.includes(item.id) ?? null} />
         ))}
       </ol>
-      {investor && !hasMatch ? <p className={styles.fitNotice}>{words.noFit}</p> : null}
+      {investor && !hasMatch ? (
+        <p className={styles.fitNotice}>
+          <span>{words.noFit}</span>
+          <Link className="tr-link" href="/opportunities">{words.manageMandates}</Link>
+        </p>
+      ) : null}
     </>
   );
 }

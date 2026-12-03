@@ -277,7 +277,12 @@ describe('Inovasi Saya and the detail (S04)', () => {
     };
     render(<InventionView me={makeMe({ persona: 'mitra' })} publicView={publicView} />);
 
+    expect(screen.getByText('Tampilan investor masuk')).toBeInTheDocument();
     expect(screen.getByText('Dikelola Rani')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Lihat profil inovator' })).toHaveAttribute(
+      'href',
+      `/profiles/party-rani?dari=${encodeURIComponent(`/inventions/${ID}`)}`,
+    );
     expect(screen.getByText(/Dokumen dibagikan per pitching/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Simpan inovasi: Saringan air keramik desa' })).not.toHaveAttribute('aria-disabled');
     expect(screen.queryByRole('link', { name: 'Ubah inovasi' })).toBeNull();

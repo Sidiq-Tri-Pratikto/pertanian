@@ -189,6 +189,72 @@ async def test_private_strings_never_reach_a_public_profile_and_a_bio_needs_publ
     assert after["bio"] == "Inovator air bersih"
 
 
+async def test_structured_mini_cv_follows_profile_publication_and_exposes_live_stats(
+    world: World, new_client: Callable[[], AsyncClient]
+) -> None:
+    """Mini CV details stay hidden until published, while stats reflect live published inventions and deals."""
+    rani, rani_party = client_of(world, "F01")
+    await _confirmed(world, ["name", "type", "scope", "date"])
+    mine = (await rani.get("/api/v1/profiles/me")).json()
+    cv = {
+        "headline": "Peneliti Sistem Air Bersih Desa",
+        "location": "Surakarta, Jawa Tengah",
+        "current_role": "Peneliti Utama",
+        "current_organization": "Lab Material Terapan",
+        "expertise": ["Filtrasi Air", "Keramik Berpori"],
+        "experience": [
+            {
+                "role": "Peneliti Utama",
+                "organization": "Lab Material Terapan",
+                "period": "2022 – Sekarang",
+                "summary": "Mengembangkan modul filtrasi untuk 12 desa.",
+            }
+        ],
+        "education": [
+            {
+                "degree": "S2 Teknik Lingkungan",
+                "institution": "Universitas Muhammadiyah Surakarta",
+                "year": "2020",
+                "field": "Teknologi Air Bersih",
+            }
+        ],
+        "highlights": [{"title": "Hibah Riset Terapan", "issuer": "Kemendikbudristek", "year": "2025"}],
+    }
+    draft = await rani.put(
+        "/api/v1/profiles/me",
+        json={
+            "acting_party_id": rani_party,
+            "expected_version": mine["version"],
+            "bio": "Bio",
+            "published": False,
+            "cv": cv,
+        },
+    )
+    assert draft.status_code == 200
+    async with new_client() as visitor:
+        hidden = (await visitor.get(f"/api/v1/profiles/{rani_party}")).json()
+        assert hidden["cv"] is None
+        assert "Lab Material Terapan" not in str(hidden)
+
+        published = await rani.put(
+            "/api/v1/profiles/me",
+            json={
+                "acting_party_id": rani_party,
+                "expected_version": draft.json()["version"],
+                "bio": "Bio",
+                "published": True,
+                "cv": cv,
+            },
+        )
+        assert published.status_code == 200
+        shown = (await visitor.get(f"/api/v1/profiles/{rani_party}")).json()
+
+    assert shown["cv"]["education"][0]["institution"] == "Universitas Muhammadiyah Surakarta"
+    assert shown["cv"]["experience"][0]["organization"] == "Lab Material Terapan"
+    assert shown["stats"]["published_inventions_count"] >= 1
+    assert shown["stats"]["deal_count"] == 1
+
+
 async def test_an_unknown_party_is_not_found_and_an_empty_profile_says_so(
     world: World, new_client: Callable[[], AsyncClient]
 ) -> None:

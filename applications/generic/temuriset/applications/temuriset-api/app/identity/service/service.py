@@ -1,6 +1,7 @@
-"""Passwordless sign-in: emailed codes, server-side sessions, the signed-in account."""
+"""Verified email registration, sign-in, server-side sessions and the account."""
 
 import hashlib
+import hmac
 import math
 from datetime import timedelta
 from uuid import UUID, uuid4
@@ -11,7 +12,7 @@ from app.access.service.service import capabilities_for, create_personal_party, 
 from app.core import clock
 from app.core.errors import codes as error_codes
 from app.core.errors.base import AppError, NotFoundError, UnauthenticatedError
-from app.core.locale import as_locale
+from app.core.locale import as_locale, locale
 from app.core.settings import Settings
 from app.identity.model.models import AccountModel, Principal
 from app.identity.model.schema import (
@@ -19,6 +20,7 @@ from app.identity.model.schema import (
     CodeRequest,
     MembershipResponse,
     MeResponse,
+    PasswordLoginRequest,
     UpdateMeRequest,
     VerifyRequest,
 )
@@ -40,6 +42,7 @@ from app.identity.service.mailbox_service import (
     MailUnavailableError,
     mailbox_for,
 )
+from app.identity.service.passwords import hash_password, password_matches
 from app.platform.service.versions import StaleVersionError
 
 CODE_LIFETIME = timedelta(minutes=10)
@@ -86,6 +89,12 @@ class CodeInvalidError(AppError):
         super().__init__(public_fields={"attempts_left": attempts_left})
 
 
+class InvalidCredentialsError(AppError):
+    """The combination of email and password cannot start a session."""
+
+    code = error_codes.APP_INVALID_CREDENTIALS
+
+
 class CodeExpiredError(AppError):
     """No usable code: expired, used up, or never sent."""
 
@@ -97,13 +106,21 @@ class RateLimitedError(AppError):
 
     code = error_codes.APP_RATE_LIMITED
 
-    def __init__(self, retry_after_seconds: int) -> None:
+    def __init__(self, retry_after_seconds: int, *, password: bool = False) -> None:
         """Say when the window frees up.
 
         Args:
             retry_after_seconds (int): Seconds until another request is allowed.
+            password (bool, optional): Use password sign-in throttling copy. Defaults to False.
         """
-        super().__init__()
+        message = None
+        if password:
+            message = (
+                "Too many sign-in attempts. Try again later."
+                if locale() == "en"
+                else "Terlalu banyak percobaan masuk. Coba lagi nanti."
+            )
+        super().__init__(message)
         self.recovery["retry_after_seconds"] = retry_after_seconds
 
 
@@ -135,7 +152,7 @@ class IdentityService:
         self.mailbox = mailbox or mailbox_for(settings)
         self.repository = SqlAlchemyIdentityRepository(session)
 
-    async def request_code(self, request: CodeRequest, client_address: str) -> None:
+    async def request_code(self, request: CodeRequest, client_address: str, browser_token: str | None = None) -> None:
         """Send a code. The caller always answers the same way, so existence never leaks.
 
         Sign-up for an existing email signs in instead. Only the development table records notes for unknown emails.
@@ -143,6 +160,7 @@ class IdentityService:
         Args:
             request (CodeRequest): Email, purpose and, for sign-up, the profile.
             client_address (str): Client address, for the per-address limit.
+            browser_token (str | None, optional): Browser-binding token for password sign-ups.
 
         Raises:
             RateLimitedError: Over five requests per email or 20 per address in an hour.
@@ -150,6 +168,8 @@ class IdentityService:
         if isinstance(self.mailbox, DisabledMailbox):
             raise MailUnavailableError()
         address = hash_address(client_address)
+        await self.repository.lock_identity("code-address:" + address)
+        await self.repository.lock_identity("code-email:" + request.email)
         await self._enforce_rate_limit(email=request.email, address=address)
         account = await self.repository.find_account_by_email(request.email, lock=True)
         # Demo accounts sign in only from the demo picker and never receive email.
@@ -163,7 +183,7 @@ class IdentityService:
                     self.session, to_email=request.email, subject=words["subject"], body=words["no_account"]
                 )
             return
-        if account is None and not request.display_name:
+        if account is None and not request.display_name and not request.resend:
             # Sign-up without a name cannot create an account; the web form always sends one.
             return
         code, salt = new_code(), new_salt()
@@ -177,6 +197,26 @@ class IdentityService:
                 "persona": request.persona,
             }
         )
+        pending_hash = None
+        binding = None
+        if request.password is not None:
+            if browser_token is None:
+                raise CodeExpiredError()
+            verifier = await hash_password(request.password)
+            if account is None:
+                pending_hash, binding = verifier, hash_token(browser_token)
+        elif request.resend and request.purpose == "sign_up" and account is None:
+            previous = await self.repository.latest_open_code(request.email)
+            if previous is None or previous.purpose != "sign_up" or previous.profile is None:
+                return
+            profile = previous.profile
+            if previous.pending_password_hash:
+                if not browser_token or not hmac.compare_digest(
+                    previous.browser_token_sha256 or "", hash_token(browser_token)
+                ):
+                    return
+                pending_hash, binding = previous.pending_password_hash, previous.browser_token_sha256
+        await self.repository.consume_codes(request.email, clock.now())
         expires_at = clock.now() + CODE_LIFETIME
         code_id = await self.repository.add_code(
             email=request.email,
@@ -184,6 +224,8 @@ class IdentityService:
             code_sha256=hash_code(code, salt),
             salt=salt,
             profile=profile,
+            pending_password_hash=pending_hash,
+            browser_token_sha256=binding,
             requester_address_sha256=address,
             expires_at=expires_at,
         )
@@ -207,11 +249,32 @@ class IdentityService:
                 wait = (oldest + RATE_WINDOW - clock.now()).total_seconds()
                 raise RateLimitedError(max(1, math.ceil(wait)))
 
-    async def verify(self, request: VerifyRequest) -> tuple[str, Principal]:
+    async def password_login(self, request: PasswordLoginRequest, client_address: str) -> tuple[str, Principal]:
+        """Verify a password only for an active, verified user and start a regular session."""
+        email_key, address_key = hash_address(request.email), hash_address(client_address)
+        window = timedelta(minutes=15)
+        if await self.repository.password_limit(email_key, address_key, clock.now() - window):
+            raise RateLimitedError(int(window.total_seconds()), password=True)
+        account = await self.repository.find_account_by_email(request.email, lock=True)
+        eligible = (
+            account is not None
+            and account.status == "active"
+            and account.kind == "user"
+            and account.email_verified_at is not None
+        )
+        stored = account.password_hash if eligible and account is not None else None
+        if not await password_matches(request.password, stored) or account is None:
+            await self.repository.record_password_failure(email_key, address_key)
+            await self.session.commit()
+            raise InvalidCredentialsError()
+        return await self._personal_session(account.id, await personal_party_id(self.session, account.id))
+
+    async def verify(self, request: VerifyRequest, browser_token: str | None = None) -> tuple[str, Principal]:
         """Check a code and start a session; a first sign-up creates the account and its personal party.
 
         Args:
             request (VerifyRequest): Email and code.
+            browser_token (str | None, optional): Browser-binding token from the initiating browser.
 
         Returns:
             tuple[str, Principal]: The session token for the cookie, and who is now signed in.
@@ -220,12 +283,17 @@ class IdentityService:
             CodeExpiredError: No open code, expired, or five wrong guesses already.
             CodeInvalidError: Wrong code; the guess is counted.
         """
+        await self.repository.lock_identity("code-email:" + request.email)
         account = await self.repository.find_account_by_email(request.email, lock=True)
         if account is not None and account.status != "active":
             raise CodeExpiredError()
         record = await self.repository.latest_open_code(request.email)
         now = clock.now()
         if record is None or record.expires_at <= now or record.attempts >= MAX_CODE_ATTEMPTS:
+            raise CodeExpiredError()
+        if record.browser_token_sha256 and (
+            not browser_token or not hmac.compare_digest(record.browser_token_sha256, hash_token(browser_token))
+        ):
             raise CodeExpiredError()
         if not code_matches(request.code, record.salt, record.code_sha256):
             await self.repository.count_attempt(record.id)
@@ -236,20 +304,25 @@ class IdentityService:
         if account is None:
             if record.profile is None:
                 raise CodeExpiredError()
-            account = await self.repository.create_account(email=request.email, email_verified_at=now, **record.profile)
+            account = await self.repository.create_account(
+                email=request.email, email_verified_at=now, password_hash=record.pending_password_hash, **record.profile
+            )
             party_id = await create_personal_party(
                 self.session, account_id=account.id, display_name=account.display_name
             )
         else:
             party_id = await personal_party_id(self.session, account.id)
+        return await self._personal_session(account.id, party_id)
+
+    async def _personal_session(self, account_id: UUID, party_id: UUID) -> tuple[str, Principal]:
         token = new_token()
-        session_id = await self._start_session(account.id, token, party_id)
+        session_id = await self._start_session(account_id, token, party_id)
         return token, Principal(
-            account_id=account.id,
+            account_id=account_id,
             session_id=session_id,
             personal_party_id=party_id,
             active_party_id=party_id,
-            capabilities=await capabilities_for(self.session, account.id, party_id) or frozenset(),
+            capabilities=await capabilities_for(self.session, account_id, party_id) or frozenset(),
         )
 
     async def _start_session(self, account_id: UUID, token: str, party_id: UUID) -> UUID:
@@ -363,6 +436,7 @@ class IdentityService:
             email=f"deleted-{account.id}@invalid.invalid",
             display_name="Akun dihapus",
             email_verified_at=None,
+            password_hash=None,
             locale="id",
             time_zone="Asia/Jakarta",
         )

@@ -236,3 +236,14 @@ it('preserves the query, service message and support reference if the search fai
   expect(screen.getByRole('alert')).toHaveTextContent('ID referensi: req-public');
   expect(screen.queryByText('Inovasi belum ditemukan')).not.toBeInTheDocument();
 });
+
+it('guides a signed-in investor to manage mandates when no catalogue card has a computed match yet', async () => {
+  locale.mockResolvedValue('en');
+  vi.mocked(getMe).mockResolvedValue(makeMe({ persona: 'mitra' }));
+  read.mockResolvedValueOnce({ items: [item], has_more: false })
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([{ invention_id: item.id, match_percentage: null, mandate_title: null, breakdown: [] }]);
+  await open();
+  expect(screen.getByText('There is not enough information to estimate a fit with your criteria.')).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Manage mandates' })).toHaveAttribute('href', '/opportunities');
+});

@@ -8,6 +8,7 @@ from uuid import uuid4
 import pytest
 from httpx import AsyncClient
 
+from app.core.settings import get_settings
 from tests.factories.moderation import grant_operator, suspend_listing
 from tests.factories.recipients import OPPORTUNITIES, PROFILES, create_opportunity, move_opportunity, save_profile
 from tests.integration.conftest import SignUp
@@ -153,3 +154,43 @@ async def test_catalogue_match_batch_preserves_order_and_ignores_hidden_or_self_
         assert all(row["match_percentage"] is None and not row["breakdown"] for row in batch.json())
         too_many = await investor.get(HOME_MATCHES, params=[("invention_id", ids[0])] * 13)
         assert too_many.status_code == 422
+
+
+async def test_demo_investor_sees_private_card_matches_only_when_demo_mode_is_enabled(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    Condition:
+    - A labelled demo investor signs in with an active mandate and requests private card matches.
+
+    Expected:
+    - When DEMO_MODE is enabled, the investor receives their private overall percentage and 8-aspect breakdown.
+    - When DEMO_MODE is disabled, demo accounts receive no card match results.
+    """
+    monkeypatch.setattr(get_settings(), "demo_mode", True)
+    reset = await client.post("/api/v1/demo/reset")
+    assert reset.status_code == 200, reset.text
+
+    signed_in = await client.post("/api/v1/demo/sign-in", json={"key": "investor-a"})
+    assert signed_in.status_code == 200, signed_in.text
+    party = signed_in.json()["active_party_id"]
+
+    catalogue = await client.get("/api/v1/teasers/inventions/search")
+    assert catalogue.status_code == 200, catalogue.text
+    product_id = catalogue.json()["items"][0]["id"]
+
+    with_demo = await client.get(HOME_MATCHES, params=[("acting_party_id", party), ("invention_id", product_id)])
+    assert with_demo.status_code == 200, with_demo.text
+    assert with_demo.headers["Cache-Control"] == "private, no-store"
+    rows = with_demo.json()
+    assert len(rows) == 1
+    assert rows[0]["invention_id"] == product_id
+    assert rows[0]["match_percentage"] is not None
+    assert rows[0]["mandate_title"] == "Pendanaan pilot pertanian"
+    assert len(rows[0]["breakdown"]) == 8
+
+    monkeypatch.setattr(get_settings(), "demo_mode", False)
+    without_demo = await client.get(HOME_MATCHES, params=[("acting_party_id", party), ("invention_id", product_id)])
+    assert without_demo.status_code == 200, without_demo.text
+    assert without_demo.json() == []

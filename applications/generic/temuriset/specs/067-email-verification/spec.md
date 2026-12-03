@@ -1,6 +1,6 @@
 # 067 · Verify an email code
 
-**Status**: Draft for implementation
+**Status**: Implemented
 
 **Depends on**: 006, 008, 047, 050, 065, 066
 

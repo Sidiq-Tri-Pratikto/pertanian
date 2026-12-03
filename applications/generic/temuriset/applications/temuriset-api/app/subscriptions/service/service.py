@@ -422,6 +422,7 @@ class SubscriptionService:
         anonymous = party is None or not party.profile_published
         return {
             "id": view.id,
+            "managing_party_id": view.managing_party_id,
             "title": view.title,
             "summary": view.summary,
             "sector": view.sector,
@@ -466,6 +467,22 @@ class SubscriptionService:
             if page
             else None
         )
+        portfolio_partnership_count: int | None = None
+        saved_count = 0
+        pitching_investor_count = 0
+        supporting_investor_count = 0
+        if page:
+            from app.portfolio.repository.sqlalchemy.repository import SqlAlchemyPortfolioRepository
+
+            relationships = RelationshipService(self.session)
+            cards = await SqlAlchemyPortfolioRepository(self.session).public_cards_by_ids([invention_id])
+            supporters = await relationships.supporting_investor_counts([invention_id])
+            portfolios = await relationships.portfolio_history([invention_id])
+            card = cards.get(invention_id)
+            portfolio_partnership_count, _ = portfolios.get(invention_id, (None, None))
+            saved_count = card.saved_count if card else 0
+            pitching_investor_count = card.pitching_investor_count if card else 0
+            supporting_investor_count = supporters.get(invention_id, 0)
         return TeaserResponse(
             id=found["id"],
             title=found["title"],
@@ -475,11 +492,16 @@ class SubscriptionService:
             tkt_level=found["tkt_level"],
             keywords=found["keywords"],
             inventor_name=mail.ANONYMOUS_INVENTOR[locale()] if found["anonymous"] else found["inventor_name"],
+            managing_party_id=found["managing_party_id"] if page else None,
             published_at=found["published_at"],
             follow_enabled=page,
             creator_name=found["creator_name"],
             institution_name=found["institution_name"],
             funding=found["funding"],
+            portfolio_partnership_count=portfolio_partnership_count,
+            saved_count=saved_count,
+            pitching_investor_count=pitching_investor_count,
+            supporting_investor_count=supporting_investor_count,
             field_test_summary=found["field_test"] if page else None,
             photo=photo,
             content_locale=found["content_locale"],

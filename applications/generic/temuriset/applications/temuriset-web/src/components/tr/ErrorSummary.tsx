@@ -12,7 +12,7 @@ type ErrorSummaryProps = {
   focusKey?: number | string;
   title?: string;
   children?: ReactNode;
-  retry?: { label: string; onClick: () => void };
+  retry?: { label: string; onClick: () => void; busy?: boolean };
   id?: string;
 };
 
@@ -50,7 +50,7 @@ export function ErrorSummary({ errors = [], focusKey, title, children, retry, id
       {children ? <p>{children}</p> : null}
       {retry ? (
         <div className="tr-row">
-          <Button intent="secondary" icon="refresh" onClick={retry.onClick}>
+          <Button intent="secondary" icon="refresh" onClick={retry.onClick} busy={retry.busy}>
             {retry.label}
           </Button>
         </div>

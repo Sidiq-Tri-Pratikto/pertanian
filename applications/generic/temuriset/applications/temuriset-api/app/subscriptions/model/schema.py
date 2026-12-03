@@ -95,9 +95,14 @@ class TeaserResponse(BaseModel):
     tkt_level: int | None = None
     keywords: list[str]
     inventor_name: str
+    managing_party_id: UUID | None = None
     creator_name: str | None = None
     institution_name: str | None = None
     funding: PublicProjectFunding | None = None
+    portfolio_partnership_count: int | None = None
+    saved_count: int = 0
+    pitching_investor_count: int = 0
+    supporting_investor_count: int = 0
     published_at: datetime | None
     follow_enabled: bool = Field(
         default=False, description="Whether the public page is on (051); following arrives in 053."

@@ -58,42 +58,22 @@ async function violations(element: ReactElement): Promise<string[]> {
   return result!.violations.map((violation) => violation.id);
 }
 
-describe('quick subscription (spec 046)', () => {
-  it('asks for an email and at least one topic before sending anything', async () => {
+describe('focused email-update guidance (spec 064)', () => {
+  it('directs guest followers to individual innovations in the catalogue and broad discovery to investor sign-up', async () => {
     render(<SubscribeView />);
-    await userEvent.click(screen.getByRole('button', { name: 'Berlangganan' }));
 
-    const summary = screen.getByRole('group', { name: 'Masih ada yang perlu diperbaiki' });
-    await waitFor(() => expect(summary).toHaveFocus());
-    expect(screen.getByRole('link', { name: 'Tulis alamat email Anda.' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Pilih setidaknya satu sektor, tahap, atau kata kunci.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Ikuti kabar inovasi' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Buka katalog inovasi' })).toHaveAttribute('href', '/cari');
+    expect(screen.getByRole('link', { name: 'Daftar akun investor' })).toHaveAttribute('href', '/start');
+    expect(screen.getByRole('link', { name: 'Masuk' })).toHaveAttribute('href', '/start?masuk=1');
+    expect(screen.queryByRole('textbox', { name: /Email/ })).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
-  });
 
-  it('sends the email with topics and says to check the inbox', async () => {
-    replies = [{ status: 202, body: { status: 'check_email' } }];
-    render(<SubscribeView />);
-
-    await userEvent.type(screen.getByLabelText(/Email/), 'investor@example.com');
-    await userEvent.click(screen.getByLabelText('Air dan sanitasi'));
-    await userEvent.click(screen.getByLabelText('Prototipe'));
-    await userEvent.type(screen.getByLabelText('Kata kunci'), 'filter air, surya');
-    await userEvent.click(screen.getByRole('button', { name: 'Berlangganan' }));
-
-    expect(await screen.findByRole('heading', { name: 'Periksa email Anda' })).toBeInTheDocument();
-    expect(sent(0)).toMatchObject({ path: '/api/v1/subscriptions', body: { email: 'investor@example.com', topics: { sectors: ['Air dan sanitasi'], stages: ['PROTOTYPE'], keywords: ['filter air', 'surya'] } } });
-  });
-
-  it('keeps the form and shows the reason when the service refuses', async () => {
-    replies = [{ status: 429, body: failure('RATE_LIMITED', 'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.') }];
-    render(<SubscribeView />);
-
-    await userEvent.type(screen.getByLabelText(/Email/), 'investor@example.com');
-    await userEvent.click(screen.getByLabelText('Energi'));
-    await userEvent.click(screen.getByRole('button', { name: 'Berlangganan' }));
-
-    expect(await screen.findByText('Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.')).toBeInTheDocument();
-    expect(screen.getByLabelText(/Email/)).toHaveValue('investor@example.com');
+    // Previewing the single-innovation sample email works without sending any request.
+    await userEvent.click(screen.getByRole('button', { name: /Lihat contoh email/ }));
+    expect(screen.getByRole('dialog', { name: 'Contoh email' })).toBeVisible();
+    await userEvent.click(screen.getAllByRole('button', { name: 'Tutup' })[0]);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('splits keywords and drops repeats', () => {
@@ -157,16 +137,16 @@ describe('teaser and the inventor switch', () => {
     render(<TeaserView teaser={TEASER} />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'ClearSpring' })).toBeInTheDocument();
-    expect(screen.getByText('Inovator: Inovator di TemuRiset')).toBeInTheDocument();
+    expect(screen.getByText('Inovator di TemuRiset')).toBeInTheDocument();
     expect(screen.getByText('Air dan sanitasi · Prototipe')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Daftar untuk melihat detail' })).toHaveAttribute('href', `/start?kembali=${encodeURIComponent(`/inventions/${TEASER.id}`)}`);
-    expect(screen.getByRole('link', { name: 'Sudah punya akun? Masuk' })).toHaveAttribute('href', `/start?masuk=1&kembali=${encodeURIComponent(`/inventions/${TEASER.id}`)}`);
+    expect(screen.getByRole('link', { name: 'Daftar untuk meninjau' })).toHaveAttribute('href', `/start?kembali=${encodeURIComponent(`/inventions/${TEASER.id}`)}`);
+    expect(screen.getByRole('link', { name: 'Masuk' })).toHaveAttribute('href', `/start?masuk=1&kembali=${encodeURIComponent(`/inventions/${TEASER.id}`)}`);
   });
 
   it('says when a teaser is no longer available', () => {
     render(<TeaserView teaser={null} />);
     expect(screen.getByRole('heading', { name: 'Ringkasan ini tidak tersedia' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Atur kabar inovasi Anda' })).toHaveAttribute('href', '/langganan');
+    expect(screen.getByRole('link', { name: 'Daftar akun investor' })).toHaveAttribute('href', '/start');
   });
 
   it('switches inclusion on, and puts it back when the version is stale', async () => {

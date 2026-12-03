@@ -12,7 +12,7 @@ Help a visitor find an innovation, understand what it does and what support it n
 
 The homepage features the current month’s most-saved innovations and links to the full catalogue. The [public catalogue specification](../062-public-catalogue/spec.md) covers searching by innovation title or public creator name. The [innovation detail](../063-public-innovation-detail/spec.md) and [registration](../065-registration/spec.md) specifications cover the next step after a visitor opens a product or decides to join. [Product requirements](../../../../../docs/generic/temuriset/01_PRD_TemuRiset_Generic_EN.md) · [Implementation plan](plan.md)
 
-The homepage shows three fictional innovations ranked by qualifying saves. [Desktop preview](previews/monthly-homepage-desktop.png) · [Phone preview](previews/monthly-homepage-phone.png)
+The homepage shows three fictional innovations ranked by qualifying saves. Guest view: [Desktop preview](previews/monthly-homepage-desktop.png) · [Phone preview](previews/monthly-homepage-phone.png). Signed-in investor view (with overall match percentage and card-flip trigger): [Investor desktop preview](previews/monthly-homepage-investor-desktop.png) · [Investor phone preview](previews/monthly-homepage-investor-phone.png).
 
 ## Entry points and layout
 
@@ -30,7 +30,7 @@ Use the existing TemuRiset teal and slate palette, logo, typography and focus st
 | Catalogue action | Lihat semua katalog | View full catalogue |
 | Maker action | Ajukan inovasi | Submit an innovation |
 | Monthly selection heading | Stars of the month | Stars of the month |
-| Public detail / investor fit | Lihat inovasi / Lihat kecocokan | View innovation / View match |
+| Public detail / investor fit | Lihat inovasi / Kecocokan · Detail | View innovation / Match · Detail |
 
 ## Monthly selection and catalogue access
 
@@ -48,7 +48,7 @@ Use the existing TemuRiset teal and slate palette, logo, typography and focus st
 | 2. People | Show the published creator or team name directly, then the institution if supplied. Each is optional. The visible name needs no “By” prefix. The portfolio track record appears here when eligible. |
 | 3. Funding | Use an accent strip for “Funding needed”. Display the owner-disclosed amount or range, currency and recurring basis directly on the card. A current published version must have a deliberately selected, eligible project funding request. Show “Not disclosed” when this condition fails. |
 | 4. Public activity | Use one horizontal strip with three equal cells. Each shows an icon and count above a one-word label. The bookmark is **Disimpan / Saved**, the chat bubble is **Diskusi / In talks**, and the handshake is **Pendukung / Backers**. Keep all three in place on narrow screens. Display **0** consistently when a public count is zero or undisclosed — do not mix **0** and em dashes (**—**) across cards. Show a subtle info icon beside the investor **Pendukung / Backers** label, and display a styled tooltip on mouse hover, keyboard focus or tap over each metric cell explaining what the count measures (dismissible with Escape or tapping outside without opening the card link). The metrics are informational. The bookmark action stays in the footer. |
-| 5. Private fit | An eligible investor sees a “View match” action with one overall percentage. Activating it reveals the reverse face of this card. |
+| 5. Private fit | A signed-in investor with an evaluated mandate sees a soft teal rounded fit strip directly above the footer actions featuring a circular progress ring with the conservative overall percentage (for example, `54%`), the localized heading and qualitative fit tier (**Kecocokan** · *Sangat sesuai / Cukup sesuai / Kurang sesuai* or **Match** · *Strong / Potential / Weak match*), and a pill **↻ Detail** action on the right. Activating the strip flips this card to reveal its reverse 8-aspect breakdown face. Guests never see private fit data. |
 | 6. Footer actions | Put a square bookmark icon on the left and the labeled teal “View innovation” action on the right. The title, image and detail action lead to the current public product page. Other card controls keep their own actions. |
 
 ### Compare the card layouts
@@ -74,8 +74,8 @@ Show a positive portfolio count as static text with a handshake icon and a sibli
 ### Bookmark and investor match
 
 - **FR-10 · Bookmark.** A guest selecting the bookmark enters localized sign-in. Signing in as an investor returns them to the original card. Authenticated investors must deliberately toggle the bookmark to create or remove a save. Use an outlined icon for unsaved and a filled icon for saved, with a product-specific accessible name, tooltip and pressed state. Refresh both the private state and public count after a successful write. Expired sessions return through sign-in. A failed save shows retry feedback. An unknown saved state offers a reload.
-- **FR-11 · Match eligibility.** Use the active party of a verified investor with a non-demo account and the existing matching engine. Select the best eligible, relevant and available mandate that meets the engine's coverage threshold. Show its conservative overall percentage. Guests receive only public fields. If an investor has no estimate, the card remains usable and the homepage can explain why a fit is unavailable.
-- **FR-12 · Reverse face.** Show the innovation title, overall fit, mandate title when available, and the eight aspects from the same evaluation. Use the matching screen’s labels and order — Field, Topic and product detail, Stage and TKT, Funding, Form of partnership, Required items, Evidence, Investor availability. Display a measured zero as 0%, and translate unknown and inapplicable statuses separately. An overall-only response can display the percentage without a flip control. [Desktop fit card](previews/investor-fit-desktop.png) · [Phone fit card](previews/investor-fit-phone.png)
+- **FR-11 · Match eligibility.** Use the active party of a verified investor account and the existing matching engine. In demo deployments (`DEMO_MODE=true`), labelled demo investor accounts may also preview their own private read-only fit scores on cards (matching the detail and matching screens) while remaining strictly excluded from public save counts and monthly rankings (FR-04, FR-06); outside demo mode, demo accounts receive no scores. Select the best eligible, relevant and available mandate that meets the engine's coverage threshold. Show its conservative overall percentage once on the front face. Guests receive only public fields. If a signed-in investor has no computed fit yet (for example, no active mandate configured), the card remains usable and the page shows a concise notice linking to mandate management (`/opportunities`).
+- **FR-12 · Reverse face.** Show the innovation title, overall fit, mandate title when available, and the eight aspects from the same evaluation. Use the matching screen’s labels and order — Field, Topic and product detail, Stage and TKT, Funding, Form of partnership, Required items, Evidence, Investor availability. Display a measured zero as 0%, and translate unknown and inapplicable statuses separately. An overall-only response can display the percentage without a flip control. Front face (investor): [Desktop card front](previews/investor-card-front-desktop.png) · [Phone card front](previews/investor-card-front-phone.png). Reverse face (flipped): [Desktop fit card](previews/investor-fit-desktop.png) · [Phone fit card](previews/investor-fit-phone.png).
 
 ## Accessibility and failure states
 

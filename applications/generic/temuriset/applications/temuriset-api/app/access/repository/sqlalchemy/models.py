@@ -1,10 +1,11 @@
 """Parties, organizations, memberships and invitations."""
 
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, MutableRow, Row
@@ -43,6 +44,7 @@ class PartyRecord(MutableRow, Base):
     # The public profile (031): nothing shows until the party publishes it deliberately.
     bio: Mapped[str] = mapped_column(Text, default="", server_default="")
     profile_published: Mapped[bool] = mapped_column(default=False, server_default="false")
+    profile_details: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
 
 
 class MembershipRecord(MutableRow, Base):

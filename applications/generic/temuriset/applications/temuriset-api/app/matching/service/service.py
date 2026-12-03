@@ -437,12 +437,18 @@ class MatchingService:
             invention_ids (list[UUID] | None): Catalogue items in display order, or homepage highlights when omitted.
 
         Returns:
-            list[HomepageMatchResponse]: One match per public card for a verified investor, otherwise empty.
+            list[HomepageMatchResponse]: One match per public card for a verified investor (including demo investors
+                when demo mode is enabled), otherwise empty.
         """
         if acting_party_id is not None:
             check_context(principal, acting_party_id)
-        account = (await IdentityService(self.session, get_settings()).me(principal)).account
-        if account.persona != "mitra" or not account.email_verified or account.kind == "demo":
+        settings = get_settings()
+        account = (await IdentityService(self.session, settings).me(principal)).account
+        if (
+            account.persona != "mitra"
+            or not account.email_verified
+            or (account.kind == "demo" and not settings.demo_mode)
+        ):
             return []
 
         portfolio = PortfolioService(self.session)

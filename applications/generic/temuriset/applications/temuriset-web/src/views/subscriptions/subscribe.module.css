@@ -1,0 +1,75 @@
+.canvas { min-height: 100vh; background: var(--tr-sys-color-canvas); }
+.guide {
+  max-width: 70rem;
+  margin: auto;
+  padding: clamp(1.5rem, 5vw, 3.75rem) var(--tr-sys-layout-gutter);
+  display: grid;
+  gap: clamp(1.5rem, 3.5vw, 2.5rem);
+}
+.header { display: grid; gap: .75rem; max-width: 44rem; }
+.header h1 {
+  font-size: clamp(2.1rem, 4.5vw, 3.4rem);
+  line-height: 1.06;
+  letter-spacing: -.048em;
+  text-wrap: balance;
+}
+.header p { line-height: 1.55; color: var(--tr-sys-color-text-secondary); font-size: clamp(1rem, 1.3vw, 1.12rem); }
+.paths { display: grid; gap: clamp(1rem, 2.5vw, 1.75rem); align-items: stretch; }
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  background: var(--tr-sys-color-surface);
+  border: 1px solid var(--tr-sys-color-border-decorative);
+  border-radius: var(--tr-sys-radius-media);
+}
+.accountCard {
+  background: var(--tr-sys-color-selected-surface);
+  border-color: var(--tr-sys-color-selected-border);
+}
+.badge {
+  align-self: flex-start;
+  padding: .22rem .65rem;
+  border-radius: 1rem;
+  background: var(--tr-sys-color-selected-surface);
+  color: var(--tr-sys-color-selected-foreground);
+  font-size: .8125rem;
+  font-weight: var(--tr-ref-weight-semibold);
+}
+.accountCard .badge { background: var(--tr-sys-color-surface); }
+.card h2 {
+  font-size: clamp(1.25rem, 2vw, 1.55rem);
+  line-height: 1.22;
+  letter-spacing: -.028em;
+}
+.copy { line-height: 1.55; color: var(--tr-sys-color-text-secondary); }
+.benefits {
+  display: grid;
+  gap: .7rem;
+  list-style: none;
+  padding: 0;
+  margin: .15rem 0 0;
+}
+.benefits li {
+  display: flex;
+  align-items: flex-start;
+  gap: .65rem;
+  line-height: 1.45;
+  color: var(--tr-sys-color-text-primary);
+  font-size: .95rem;
+}
+.benefits svg { flex: none; margin-top: .18rem; color: var(--tr-sys-color-link); }
+.actions {
+  margin-top: auto;
+  padding-top: .5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem 1.25rem;
+}
+.actions :global(.tr-btn) { text-decoration: none; }
+@media (min-width: 52rem) {
+  .paths { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

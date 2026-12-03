@@ -39,7 +39,18 @@ export function parsePending(raw: string | null): PendingSignIn | null {
   try {
     const value: unknown = JSON.parse(raw ?? 'null');
     const pending = value as Partial<PendingSignIn> | null;
-    return typeof pending?.email === 'string' && (pending.purpose === 'sign_up' || pending.purpose === 'sign_in') ? (pending as PendingSignIn) : null;
+    if (
+      typeof pending?.email !== 'string' ||
+      !EMAIL_PATTERN.test(pending.email) ||
+      (pending.purpose !== 'sign_up' && pending.purpose !== 'sign_in')
+    ) {
+      return null;
+    }
+    const { email, purpose, display_name, locale, time_zone, persona } = pending;
+    if ([display_name, locale, time_zone, persona].some((field) => field != null && typeof field !== 'string')) {
+      return null;
+    }
+    return { email, purpose, display_name, locale, time_zone, persona, returnTo: safeReturn(pending.returnTo) };
   } catch {
     return null;
   }

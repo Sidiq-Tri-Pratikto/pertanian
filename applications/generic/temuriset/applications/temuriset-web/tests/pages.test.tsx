@@ -317,16 +317,16 @@ describe('a visitor who is not signed in', () => {
     expect(await redirectOf(() => InvitationPage({ params: Promise.resolve({ token: 'good' }) }))).toBe('/start?kembali=%2Fundangan%2Fgood');
   });
 
-  it('signs up with persona, name, email, language and time zone, and never an organization', async () => {
+  it('collects a name, email, password and role on sign-up', async () => {
     render((await StartPage({ searchParams: Promise.resolve({}) })) as ReactElement);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Selamat datang di TemuRiset' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Buat akun TemuRiset' })).toBeInTheDocument();
     expect(screen.getAllByRole('radio')).toHaveLength(2);
-    expect(screen.getByRole('textbox', { name: /Nama tampilan/ })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /Nama/ })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: /Email/ })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Bahasa' })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: /Zona waktu/ })).toBeInTheDocument();
-    expect(screen.getByText(/^Bahasa dan zona waktu: Bahasa Indonesia, /)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Kata sandi/)).toHaveAttribute('autocomplete', 'new-password');
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByText(/WIB/)).not.toBeInTheDocument();
     expect(screen.queryByText(/organisasi|institusi/i, { selector: 'label' })).toBeNull();
   });
 
@@ -335,14 +335,16 @@ describe('a visitor who is not signed in', () => {
 
     render((await StartPage({ searchParams: Promise.resolve({}) })) as ReactElement);
 
-    expect(screen.getByRole('radio', { name: /Saya berinvestasi/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /Investor/ })).toBeChecked();
   });
 
-  it('signs in with only an email', async () => {
+  it('offers password sign-in and a code alternative', async () => {
     render((await StartPage({ searchParams: Promise.resolve({ masuk: '1' }) })) as ReactElement);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Masuk ke TemuRiset' })).toBeInTheDocument();
     expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.getByLabelText(/Kata sandi/)).toHaveAttribute('autocomplete', 'current-password');
+    expect(screen.getByRole('link', { name: 'Masuk dengan kode email' })).toHaveAttribute('href', '/start?masuk=1&metode=kode');
     expect(screen.getByRole('link', { name: 'Daftar' })).toHaveAttribute('href', '/start');
   });
 
@@ -553,6 +555,8 @@ describe('a partner', () => {
     expect(screen.getByRole('button', { name: 'Simpan: Sensor kolam', pressed: false })).toBeVisible();
     expect(screen.getByText('72% cocok')).toBeInTheDocument();
     expect(screen.getAllByText(/\d+% cocok/)).toHaveLength(1);
+    expect(screen.getByText('Sangat sesuai')).toBeVisible();
+    expect(screen.getByText('Detail')).toBeVisible();
     expect(screen.getAllByText('Belum diumumkan')).toHaveLength(2);
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(screen.getByText('Disimpan 0 pengguna terverifikasi')).toBeInTheDocument();
@@ -569,6 +573,7 @@ describe('a partner', () => {
     fireEvent.keyDown(back.getByRole('button', { name: 'Kembali ke inovasi' }), { key: 'Escape' });
     expect(toggle).toHaveFocus();
     expect(screen.queryByRole('button', { name: 'Kembali ke inovasi' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Kelola mandat' })).toBeNull();
   });
 
   it('keeps the innovation and its funding available when private saves cannot load', async () => {
@@ -579,6 +584,8 @@ describe('a partner', () => {
     expect(screen.getByRole('link', { name: 'Lihat inovasi Penyiram tanaman otomatis' })).toBeVisible();
     expect(screen.getByRole('button', { name: /Muat ulang simpanan/ })).toBeVisible();
     expect(screen.queryByRole('link', { name: /Masuk untuk simpan/ })).toBeNull();
+    expect(screen.getByText('Kecocokan dengan kriteria Anda belum bisa dihitung.')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Kelola mandat' })).toHaveAttribute('href', '/opportunities');
   });
 
   it('can open Jelajahi separately', async () => {

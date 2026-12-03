@@ -18,10 +18,7 @@ export const getMe = cache(async (): Promise<Me | null> => {
   }
 });
 
-/** Only a path on this site may be a return address, so a crafted link cannot send someone elsewhere. */
-export function safeReturn(value: string | null | undefined): string | null {
-  return value && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/\\') ? value : null;
-}
+export { safeReturn } from '@/features/signIn';
 
 /** Sends a visitor who is not signed in to the start screen, then back here after signing in. */
 export async function requireMe(returnTo: string): Promise<Me> {

@@ -1,6 +1,6 @@
 # 063 · Public and signed-in investor innovation detail
 
-**Status**: Draft for implementation
+**Status**: Built, awaiting review
 
 **Depends on**: 010, 046, 050, 051, 052, 053, 056, 057, 060, 062
 

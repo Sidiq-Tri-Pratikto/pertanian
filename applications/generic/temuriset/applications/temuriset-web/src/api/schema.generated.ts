@@ -20,12 +20,33 @@ export interface paths {
          *     Args:
          *         body (CodeRequest): Email, purpose and, for sign-up, the profile.
          *         request (Request): The request.
+         *         response (Response): Carries the browser-binding cookie for password sign-ups.
          *         session (SessionDep): Database session.
          *
          *     Returns:
          *         CodeSentResponse: Always ``{"sent": true}``.
          */
         post: operations["request_code_api_v1_auth_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with an email and password
+         * @description Authenticate a verified user with their password and issue a session cookie.
+         */
+        post: operations["password_login_api_v1_auth_password_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -72,6 +93,7 @@ export interface paths {
          *
          *     Args:
          *         body (VerifyRequest): Email and code.
+         *         request (Request): The request carrying any signup browser-binding cookie.
          *         response (Response): Carries the session cookie.
          *         session (SessionDep): Database session.
          *
@@ -4848,6 +4870,8 @@ export interface components {
              * @enum {string}
              */
             locale?: "id" | "en";
+            /** Password */
+            password?: string | null;
             /**
              * Persona
              * @default inovator
@@ -4859,6 +4883,11 @@ export interface components {
              * @enum {string}
              */
             purpose: "sign_up" | "sign_in";
+            /**
+             * Resend
+             * @default false
+             */
+            resend?: boolean;
             /**
              * Time Zone
              * @default Asia/Jakarta
@@ -7498,6 +7527,19 @@ export interface components {
             };
         };
         /**
+         * PasswordLoginRequest
+         * @description Sign in using the password chosen for a verified email.
+         */
+        PasswordLoginRequest: {
+            /** Email */
+            email: string;
+            /**
+             * Password
+             * Format: password
+             */
+            password: string;
+        };
+        /**
          * PersonalDocumentMetadata
          * @description Requester-owned document metadata without file bytes or other parties' grants.
          */
@@ -7932,12 +7974,117 @@ export interface components {
             version: number;
         };
         /**
+         * ProfileCv
+         * @description Structured mini CV shown on a public innovator profile when published (no file upload required).
+         */
+        ProfileCv: {
+            /**
+             * Current Organization
+             * @default
+             */
+            current_organization?: string;
+            /**
+             * Current Role
+             * @default
+             */
+            current_role?: string;
+            /**
+             * Education
+             * @default []
+             */
+            education?: components["schemas"]["ProfileEducation"][];
+            /**
+             * Experience
+             * @default []
+             */
+            experience?: components["schemas"]["ProfileExperience"][];
+            /**
+             * Expertise
+             * @default []
+             */
+            expertise?: string[];
+            /**
+             * Headline
+             * @default
+             */
+            headline?: string;
+            /**
+             * Highlights
+             * @default []
+             */
+            highlights?: components["schemas"]["ProfileHighlight"][];
+            /**
+             * Location
+             * @default
+             */
+            location?: string;
+        };
+        /**
+         * ProfileEducation
+         * @description One education entry on an innovator's structured mini CV.
+         */
+        ProfileEducation: {
+            /** Degree */
+            degree: string;
+            /**
+             * Field
+             * @default
+             */
+            field?: string;
+            /** Institution */
+            institution: string;
+            /**
+             * Year
+             * @default
+             */
+            year?: string;
+        };
+        /**
+         * ProfileExperience
+         * @description One work or affiliation entry on an innovator's structured mini CV.
+         */
+        ProfileExperience: {
+            /** Organization */
+            organization: string;
+            /**
+             * Period
+             * @default
+             */
+            period?: string;
+            /** Role */
+            role: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary?: string;
+        };
+        /**
+         * ProfileHighlight
+         * @description One grant, award, patent or milestone highlight on an innovator's mini CV.
+         */
+        ProfileHighlight: {
+            /**
+             * Issuer
+             * @default
+             */
+            issuer?: string;
+            /** Title */
+            title: string;
+            /**
+             * Year
+             * @default
+             */
+            year?: string;
+        };
+        /**
          * ProfileResponse
          * @description The acting party's own profile settings.
          */
         ProfileResponse: {
             /** Bio */
             bio: string;
+            cv?: components["schemas"]["ProfileCv"];
             /**
              * Party Id
              * Format: uuid
@@ -8139,14 +8286,60 @@ export interface components {
          */
         PublicInvention: {
             /**
+             * Content Locale
+             * @default id
+             * @enum {string}
+             */
+            content_locale?: "id" | "en";
+            /** Creator Name */
+            creator_name?: string | null;
+            funding?: components["schemas"]["PublicProjectFunding"] | null;
+            /**
              * Id
              * Format: uuid
              */
             id: string;
+            /** Institution Name */
+            institution_name?: string | null;
+            photo?: components["schemas"]["TeaserPhoto"] | null;
+            /**
+             * Pitching Investor Count
+             * @default 0
+             */
+            pitching_investor_count?: number;
+            /**
+             * Public Page Enabled
+             * @default false
+             */
+            public_page_enabled?: boolean;
             /** Role */
             role: string;
+            /**
+             * Saved Count
+             * @default 0
+             */
+            saved_count?: number;
+            /**
+             * Sector
+             * @default
+             */
+            sector?: string;
+            /** Stage */
+            stage?: ("IDEA" | "PROTOTYPE" | "PILOT" | "WORKING" | "MARKET") | null;
+            /**
+             * Summary
+             * @default
+             */
+            summary?: string;
+            /**
+             * Supporting Investor Count
+             * @default 0
+             */
+            supporting_investor_count?: number;
             /** Title */
             title: string;
+            /** Tkt Level */
+            tkt_level?: number | null;
         };
         /**
          * PublicInventionCardResponse
@@ -8242,11 +8435,23 @@ export interface components {
             managing_party_name: string;
             /** Number */
             number: number;
+            /**
+             * Pitching Investor Count
+             * @default 0
+             */
+            pitching_investor_count?: number;
+            /** Portfolio Partnership Count */
+            portfolio_partnership_count?: number | null;
             /** Problem */
             problem: string;
             /** Published At */
             published_at: string | null;
             readiness?: components["schemas"]["ReadinessResponse"] | null;
+            /**
+             * Saved Count
+             * @default 0
+             */
+            saved_count?: number;
             /** Sector */
             sector: string;
             /** Solution */
@@ -8255,6 +8460,11 @@ export interface components {
             stage: ("IDEA" | "PROTOTYPE" | "PILOT" | "WORKING" | "MARKET") | null;
             /** Summary */
             summary: string;
+            /**
+             * Supporting Investor Count
+             * @default 0
+             */
+            supporting_investor_count?: number;
             /** Title */
             title: string;
         };
@@ -8465,6 +8675,7 @@ export interface components {
         PublicProfileResponse: {
             /** Bio */
             bio: string | null;
+            cv?: components["schemas"]["ProfileCv"] | null;
             /** Inventions */
             inventions: components["schemas"]["PublicInvention"][];
             /** Name */
@@ -8478,6 +8689,57 @@ export interface components {
             party_id: string;
             /** Relationships */
             relationships: components["schemas"]["PublicRelationship"][];
+            stats?: components["schemas"]["PublicProfileStats"];
+        };
+        /**
+         * PublicProfileStats
+         * @description Aggregated public track-record metrics computed live for a party's portfolio.
+         */
+        PublicProfileStats: {
+            /**
+             * Active Investor Talks Count
+             * @default 0
+             */
+            active_investor_talks_count?: number;
+            /**
+             * Deal Count
+             * @default 0
+             */
+            deal_count?: number;
+            /**
+             * In Talk Inventions Count
+             * @default 0
+             */
+            in_talk_inventions_count?: number;
+            /**
+             * Published Inventions Count
+             * @default 0
+             */
+            published_inventions_count?: number;
+            /**
+             * Sectors
+             * @default []
+             */
+            sectors?: string[];
+            /**
+             * Stages
+             * @default []
+             */
+            stages?: string[];
+            /**
+             * Supporting Investors Count
+             * @default 0
+             */
+            supporting_investors_count?: number;
+            /** Tkt Max */
+            tkt_max?: number | null;
+            /** Tkt Min */
+            tkt_min?: number | null;
+            /**
+             * Total Saved Count
+             * @default 0
+             */
+            total_saved_count?: number;
         };
         /**
          * PublicProjectFunding
@@ -9192,6 +9454,7 @@ export interface components {
              * @default
              */
             bio?: string;
+            cv?: components["schemas"]["ProfileCv"] | null;
             /** Expected Version */
             expected_version: number;
             /** Published */
@@ -9601,15 +9864,34 @@ export interface components {
              * @description Up to three published updates, newest first; only with the public page.
              */
             latest_updates?: components["schemas"]["TeaserUpdate"][];
+            /** Managing Party Id */
+            managing_party_id?: string | null;
             photo?: components["schemas"]["TeaserPhoto"] | null;
+            /**
+             * Pitching Investor Count
+             * @default 0
+             */
+            pitching_investor_count?: number;
+            /** Portfolio Partnership Count */
+            portfolio_partnership_count?: number | null;
             /** Published At */
             published_at: string | null;
+            /**
+             * Saved Count
+             * @default 0
+             */
+            saved_count?: number;
             /** Sector */
             sector: string;
             /** Stage */
             stage: ("IDEA" | "PROTOTYPE" | "PILOT" | "WORKING" | "MARKET") | null;
             /** Summary */
             summary: string;
+            /**
+             * Supporting Investor Count
+             * @default 0
+             */
+            supporting_investor_count?: number;
             /** Title */
             title: string;
             /** Tkt Level */
@@ -10042,6 +10324,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CodeSentResponse"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Failure */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    password_login_api_v1_auth_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
                 };
             };
             /** @description Validation failed */

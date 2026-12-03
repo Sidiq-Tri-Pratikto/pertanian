@@ -1,10 +1,10 @@
 """Sign-in and account requests and responses."""
 
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import AfterValidator, BaseModel, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, Field, SecretStr, StringConstraints, model_validator
 
 
 def _normalize_email(value: str) -> str:
@@ -19,6 +19,15 @@ def _iana_zone(value: str) -> str:
     return value
 
 
+def _unicode_password(value: SecretStr) -> SecretStr:
+    try:
+        value.get_secret_value().encode("utf-8")
+    except UnicodeEncodeError as error:
+        raise ValueError("Use valid Unicode characters.") from error
+    return value
+
+
+Password = Annotated[SecretStr, AfterValidator(_unicode_password)]
 Email = Annotated[
     str,
     StringConstraints(strip_whitespace=True, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"),
@@ -35,10 +44,25 @@ class CodeRequest(BaseModel):
 
     email: Email
     purpose: Literal["sign_up", "sign_in"]
+    password: Annotated[Password, Field(min_length=12, max_length=128)] | None = None
+    resend: bool = False
     display_name: DisplayName | None = None
     locale: Locale = "id"
     time_zone: TimeZone = "Asia/Jakarta"
     persona: Persona = "inovator"
+
+    @model_validator(mode="after")
+    def allow_password_at_registration(self) -> Self:
+        if self.password is not None and (self.purpose != "sign_up" or self.resend):
+            raise ValueError("Supply a password only on the initial sign-up.")
+        return self
+
+
+class PasswordLoginRequest(BaseModel):
+    """Sign in using the password chosen for a verified email."""
+
+    email: Email
+    password: Annotated[Password, Field(min_length=1, max_length=128)]
 
 
 class CodeSentResponse(BaseModel):

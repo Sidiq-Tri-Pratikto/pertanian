@@ -1,5 +1,4 @@
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 
 import { en } from '@/features/i18n/en';
 import { id } from '@/features/i18n/id';
@@ -53,28 +52,26 @@ describe('bilingual foundation (spec 050)', () => {
       </LocaleProvider>,
     );
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Welcome to TemuRiset' })).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: /^Display name/ })).toBeInTheDocument();
-    expect(screen.getAllByText('(required)').length).toBeGreaterThan(0);
-    expect(screen.getByRole('link', { name: 'Subscribe to invention news' })).toHaveAttribute('href', '/en/subscribe');
+    expect(screen.getByRole('heading', { level: 1, name: 'Create your TemuRiset account' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBeInTheDocument();
+    expect(screen.queryByText(/\(required\)|\(wajib\)/)).toBeNull();
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/en/start?masuk=1');
+    expect(screen.queryByRole('link', { name: /Subscribe/ })).toBeNull();
     expect(screen.getByRole('link', { name: /View this page in Indonesian/ })).toHaveAttribute('hreflang', 'id');
   });
 
-  it('subscribes from the English page in English, so every email is English', async () => {
-    const user = userEvent.setup();
+  it('shows the English email-update guidance pointing to the catalogue and investor sign-up', async () => {
     render(
       <LocaleProvider locale="en">
         <SubscribeView />
       </LocaleProvider>,
     );
 
-    await user.type(screen.getByLabelText(/Email/), 'investor@example.com');
-    await user.click(screen.getByLabelText('Water and sanitation'));
-    await user.click(screen.getByRole('button', { name: 'Subscribe' }));
-
-    expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
-    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(JSON.parse(String(init.body))).toMatchObject({ locale: 'en', topics: { sectors: ['Air dan sanitasi'] } });
+    expect(screen.getByRole('heading', { level: 1, name: 'Follow innovation updates' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Browse innovation catalogue' })).toHaveAttribute('href', '/en/search');
+    expect(screen.getByRole('link', { name: 'Create an investor account' })).toHaveAttribute('href', '/en/start');
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/en/start?masuk=1');
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('labels inventor content as written in Indonesian on the English summary page', () => {
@@ -93,6 +90,6 @@ describe('bilingual foundation (spec 050)', () => {
     expect(screen.getByText('Written in Indonesian')).toBeInTheDocument();
     expect(screen.getByText('Filter air tenaga surya untuk desa.')).toHaveAttribute('lang', 'id');
     expect(screen.getByText('Water and sanitation · Prototype')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Sign up to see the details' })).toHaveAttribute('href', `/en/start?kembali=${encodeURIComponent(`/inventions/${teaser.id}`)}`);
+    expect(screen.getByRole('link', { name: 'Sign up to review' })).toHaveAttribute('href', `/en/start?kembali=${encodeURIComponent(`/inventions/${teaser.id}`)}`);
   });
 });

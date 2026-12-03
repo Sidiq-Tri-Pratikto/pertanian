@@ -101,6 +101,7 @@ PUBLIC_ERROR_BY_CODE: dict[str, PublicError] = {
     codes.APP_FORBIDDEN: PublicError(
         "FORBIDDEN", 403, "Anda tidak memiliki akses untuk permintaan ini. Hubungi pemilik data bila perlu akses."
     ),
+    codes.APP_INVALID_CREDENTIALS: PublicError("INVALID_CREDENTIALS", 401, "Email atau kata sandi salah."),
     codes.APP_CODE_INVALID: PublicError(
         "CODE_INVALID", 422, "Kode verifikasi tidak cocok. Periksa kode di email Anda lalu coba lagi."
     ),
@@ -250,6 +251,7 @@ _EN_BY_CODE: dict[str, str] = {
     codes.APP_STALE_VERSION: "This was changed after you opened it. Reload the latest version and repeat your change.",
     codes.APP_IDEMPOTENCY_CONFLICT: "This request key was used for different content. Use a new key for a new request.",
     codes.APP_FORBIDDEN: "You do not have access to this request. Ask the data owner if you need access.",
+    codes.APP_INVALID_CREDENTIALS: "The email or password is incorrect.",
     codes.APP_CODE_INVALID: "The verification code does not match. Check the code in your email and try again.",
     codes.APP_CODE_EXPIRED: "The verification code has expired. Request a new code and enter it.",
     codes.APP_RATE_LIMITED: "Too many code requests. Wait a moment and try again.",

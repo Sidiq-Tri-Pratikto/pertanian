@@ -26,6 +26,7 @@ export function PublicSearchView({ locale, query, page, result, viewer }: Props)
   const current = publicSearchHref(locale, state);
   const investor = viewer && viewer !== 'guest' ? viewer : null;
   const matches = new Map(investor?.matches.map(match => [match.invention_id, match]));
+  const hasMatch = !('error' in result) && result.items.some(({ id }) => matches.get(id)?.match_percentage != null);
   const hasPages = !('error' in result) && (page > 1 || result.has_more);
   const count = !('error' in result) && result.items.length > 0
     ? (hasPages ? words.page(page) : words.count(result.items.length))
@@ -77,6 +78,12 @@ export function PublicSearchView({ locale, query, page, result, viewer }: Props)
               {query && page === 1 && <p>{words.tryAnother}</p>}
             </div>
           )}
+          {investor && !('error' in result) && result.items.length > 0 && !hasMatch ? (
+            <p className={homeStyles.fitNotice}>
+              <span>{messages.homepage.noFit}</span>
+              <Link className="tr-link" href="/opportunities">{messages.homepage.manageMandates}</Link>
+            </p>
+          ) : null}
           {hasPages && !('error' in result) && (
             <nav className={styles.pagination} aria-label={words.paging}>
               {page > 1 && <Link className="tr-btn tr-btn--secondary" href={publicSearchHref(locale, { ...state, page: page - 1 })} rel="prev"><Icon name="left" size="small" />{words.previous}</Link>}
