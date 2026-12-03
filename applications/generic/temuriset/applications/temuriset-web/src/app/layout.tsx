@@ -5,6 +5,7 @@ import '@/design/fonts/fonts.css';
 import '@/design/tokens.css';
 import '@/design/bundle.css';
 import '@/design/app.css';
+import { ProfilePromptProvider } from '@/features/ProfilePrompt';
 import { LocaleProvider } from '@/features/i18n/LocaleProvider';
 import { messagesFor } from '@/features/i18n/messages';
 import { serverLocale } from '@/features/i18n/server';
@@ -22,7 +23,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang={locale} data-theme="light">
       <body>
-        <LocaleProvider locale={locale}>{children}</LocaleProvider>
+        <LocaleProvider locale={locale}><ProfilePromptProvider>{children}</ProfilePromptProvider></LocaleProvider>
       </body>
     </html>
   );

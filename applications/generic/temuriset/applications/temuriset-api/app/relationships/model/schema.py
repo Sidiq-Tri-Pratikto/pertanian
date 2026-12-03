@@ -7,6 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.needs.model.schema import AmountText
+from app.portfolio.model.schema import PublicProjectFunding, Stage, TeaserPhoto
 
 Kind = Literal["PROJECT", "LICENSE", "EQUITY"]
 PublicField = Literal["name", "type", "scope", "date", "amount", "percent"]
@@ -158,6 +159,70 @@ class PartnershipResponse(BaseModel):
     operation_id: UUID | None = None
 
 
+class ProfileEducation(BaseModel):
+    """One education entry on an innovator's structured mini CV."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    degree: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    institution: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
+    year: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
+    field: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
+
+
+class ProfileExperience(BaseModel):
+    """One work or affiliation entry on an innovator's structured mini CV."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    role: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    organization: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
+    period: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] = ""
+    summary: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+
+
+class ProfileHighlight(BaseModel):
+    """One grant, award, patent or milestone highlight on an innovator's mini CV."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
+    issuer: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
+    year: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
+
+
+class ProfileCv(BaseModel):
+    """Structured mini CV shown on a public innovator profile when published (no file upload required)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    headline: Annotated[str, StringConstraints(strip_whitespace=True, max_length=160)] = ""
+    location: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] = ""
+    current_role: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
+    current_organization: Annotated[str, StringConstraints(strip_whitespace=True, max_length=160)] = ""
+    expertise: Annotated[
+        list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]], Field(max_length=8)
+    ] = []
+    experience: Annotated[list[ProfileExperience], Field(max_length=8)] = []
+    education: Annotated[list[ProfileEducation], Field(max_length=6)] = []
+    highlights: Annotated[list[ProfileHighlight], Field(max_length=6)] = []
+
+
+class PublicProfileStats(BaseModel):
+    """Aggregated public track-record metrics computed live for a party's portfolio."""
+
+    published_inventions_count: int = 0
+    in_talk_inventions_count: int = 0
+    active_investor_talks_count: int = 0
+    deal_count: int = 0
+    supporting_investors_count: int = 0
+    total_saved_count: int = 0
+    tkt_min: int | None = None
+    tkt_max: int | None = None
+    sectors: list[str] = []
+    stages: list[str] = []
+
+
 class SaveProfileRequest(BaseModel):
     """Publish or change the acting party's public profile."""
 
@@ -167,6 +232,7 @@ class SaveProfileRequest(BaseModel):
     expected_version: int
     bio: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] = ""
     published: bool
+    cv: ProfileCv | None = None
 
 
 class ProfileResponse(BaseModel):
@@ -176,6 +242,7 @@ class ProfileResponse(BaseModel):
     bio: str
     published: bool
     version: int
+    cv: ProfileCv = Field(default_factory=ProfileCv)
 
 
 class PublicInvention(BaseModel):
@@ -184,6 +251,19 @@ class PublicInvention(BaseModel):
     id: UUID
     title: str
     role: str
+    summary: str = ""
+    sector: str = ""
+    stage: Stage | None = None
+    tkt_level: int | None = None
+    creator_name: str | None = None
+    institution_name: str | None = None
+    content_locale: Literal["id", "en"] = "id"
+    public_page_enabled: bool = False
+    photo: TeaserPhoto | None = None
+    funding: PublicProjectFunding | None = None
+    saved_count: int = 0
+    pitching_investor_count: int = 0
+    supporting_investor_count: int = 0
 
 
 class PublicRelationship(BaseModel):
@@ -203,6 +283,8 @@ class PublicProfileResponse(BaseModel):
     party_id: UUID
     name: str
     bio: str | None
+    cv: ProfileCv | None = None
+    stats: PublicProfileStats = Field(default_factory=PublicProfileStats)
     inventions: list[PublicInvention]
     relationships: list[PublicRelationship]
     nothing_published: bool

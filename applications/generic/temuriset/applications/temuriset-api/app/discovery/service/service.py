@@ -316,17 +316,28 @@ class DiscoveryService:
             raise NotFoundError()
         return record
 
-    async def list_marked(self, principal: Principal, model: type) -> list[MarkedItem]:
+    async def list_marked(
+        self,
+        principal: Principal,
+        model: type,
+        *,
+        invention_ids: list[UUID] | None = None,
+        expected_party_id: UUID | None = None,
+    ) -> list[MarkedItem]:
         """List what the acting party saved or hid.
 
         Args:
             principal (Principal): Who is signed in.
             model (type): ``SavedItemRecord`` or ``RelevanceFeedbackRecord``.
+            invention_ids (list[UUID] | None): Optional list of inventions to check.
+            expected_party_id (UUID | None): Expected context for a private read.
 
         Returns:
             list[MarkedItem]: Subjects.
         """
-        keys = await self.repository.keys_of(model, principal.active_party_id)
+        if expected_party_id is not None:
+            check_context(principal, expected_party_id)
+        keys = await self.repository.keys_of(model, principal.active_party_id, invention_ids=invention_ids)
         return [MarkedItem(subject_type=kind, subject_id=subject) for kind, subject in sorted(keys, key=str)]  # type: ignore[arg-type]
 
     async def mark(
@@ -349,7 +360,13 @@ class DiscoveryService:
         """
         check_context(principal, acting_party_id)
         await self._visible(subject_type, subject_id)
-        await self.repository.mark(model, principal.active_party_id, subject_type, subject_id)
+        await self.repository.mark(
+            model,
+            principal.active_party_id,
+            subject_type,
+            subject_id,
+            saved_by_account_id=principal.account_id if model is SAVED and subject_type == "INVENTION" else None,
+        )
         return MarkedItem(subject_type=subject_type, subject_id=subject_id)  # type: ignore[arg-type]
 
     async def unmark(

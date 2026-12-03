@@ -1267,6 +1267,21 @@
             "title": "Locale",
             "type": "string"
           },
+          "password": {
+            "anyOf": [
+              {
+                "format": "password",
+                "maxLength": 128,
+                "minLength": 12,
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          },
           "persona": {
             "default": "inovator",
             "enum": [
@@ -1283,6 +1298,11 @@
             ],
             "title": "Purpose",
             "type": "string"
+          },
+          "resend": {
+            "default": false,
+            "title": "Resend",
+            "type": "boolean"
           },
           "time_zone": {
             "default": "Asia/Jakarta",
@@ -4200,6 +4220,103 @@
         "title": "HandoffResponse",
         "type": "object"
       },
+      "HomepageMatchAspect": {
+        "description": "The engine's score and status for a single aspect on an investor's card.",
+        "properties": {
+          "id": {
+            "enum": [
+              "sector",
+              "topic",
+              "readiness",
+              "money",
+              "form",
+              "requirements",
+              "evidence",
+              "availability"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "status": {
+            "enum": [
+              "MATCH",
+              "PARTIAL",
+              "MISMATCH",
+              "UNKNOWN",
+              "NOT_APPLICABLE"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "score",
+          "status"
+        ],
+        "title": "HomepageMatchAspect",
+        "type": "object"
+      },
+      "HomepageMatchResponse": {
+        "description": "A signed-in investor's conservative fit for one homepage card, when supported.",
+        "properties": {
+          "breakdown": {
+            "items": {
+              "$ref": "#/components/schemas/HomepageMatchAspect"
+            },
+            "title": "Breakdown",
+            "type": "array"
+          },
+          "invention_id": {
+            "format": "uuid",
+            "title": "Invention Id",
+            "type": "string"
+          },
+          "mandate_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mandate Title"
+          },
+          "match_percentage": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Percentage"
+          }
+        },
+        "required": [
+          "invention_id",
+          "match_percentage"
+        ],
+        "title": "HomepageMatchResponse",
+        "type": "object"
+      },
       "ImportActionRequest": {
         "additionalProperties": false,
         "description": "Act on the version of the run the requester reviewed.",
@@ -7061,6 +7178,31 @@
         "title": "PartnershipVersionResponse",
         "type": "object"
       },
+      "PasswordLoginRequest": {
+        "description": "Sign in using the password chosen for a verified email.",
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "format": "password",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "PasswordLoginRequest",
+        "type": "object"
+      },
       "PersonalDocumentMetadata": {
         "description": "Requester-owned document metadata without file bytes or other parties' grants.",
         "properties": {
@@ -7975,12 +8117,186 @@
         "title": "PrivacyRequestResponse",
         "type": "object"
       },
+      "ProfileCv": {
+        "additionalProperties": false,
+        "description": "Structured mini CV shown on a public innovator profile when published (no file upload required).",
+        "properties": {
+          "current_organization": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Current Organization",
+            "type": "string"
+          },
+          "current_role": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Current Role",
+            "type": "string"
+          },
+          "education": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProfileEducation"
+            },
+            "maxItems": 6,
+            "title": "Education",
+            "type": "array"
+          },
+          "experience": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProfileExperience"
+            },
+            "maxItems": 8,
+            "title": "Experience",
+            "type": "array"
+          },
+          "expertise": {
+            "default": [],
+            "items": {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Expertise",
+            "type": "array"
+          },
+          "headline": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Headline",
+            "type": "string"
+          },
+          "highlights": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProfileHighlight"
+            },
+            "maxItems": 6,
+            "title": "Highlights",
+            "type": "array"
+          },
+          "location": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Location",
+            "type": "string"
+          }
+        },
+        "title": "ProfileCv",
+        "type": "object"
+      },
+      "ProfileEducation": {
+        "additionalProperties": false,
+        "description": "One education entry on an innovator's structured mini CV.",
+        "properties": {
+          "degree": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Degree",
+            "type": "string"
+          },
+          "field": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Field",
+            "type": "string"
+          },
+          "institution": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Institution",
+            "type": "string"
+          },
+          "year": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Year",
+            "type": "string"
+          }
+        },
+        "required": [
+          "degree",
+          "institution"
+        ],
+        "title": "ProfileEducation",
+        "type": "object"
+      },
+      "ProfileExperience": {
+        "additionalProperties": false,
+        "description": "One work or affiliation entry on an innovator's structured mini CV.",
+        "properties": {
+          "organization": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Organization",
+            "type": "string"
+          },
+          "period": {
+            "default": "",
+            "maxLength": 60,
+            "title": "Period",
+            "type": "string"
+          },
+          "role": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Role",
+            "type": "string"
+          },
+          "summary": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "organization"
+        ],
+        "title": "ProfileExperience",
+        "type": "object"
+      },
+      "ProfileHighlight": {
+        "additionalProperties": false,
+        "description": "One grant, award, patent or milestone highlight on an innovator's mini CV.",
+        "properties": {
+          "issuer": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Issuer",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "year": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Year",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "ProfileHighlight",
+        "type": "object"
+      },
       "ProfileResponse": {
         "description": "The acting party's own profile settings.",
         "properties": {
           "bio": {
             "title": "Bio",
             "type": "string"
+          },
+          "cv": {
+            "$ref": "#/components/schemas/ProfileCv"
           },
           "party_id": {
             "format": "uuid",
@@ -8003,6 +8319,59 @@
           "version"
         ],
         "title": "ProfileResponse",
+        "type": "object"
+      },
+      "ProjectFundingChoice": {
+        "description": "The version-specific budget identifier is only for the owner's publication control.",
+        "properties": {
+          "basis": {
+            "enum": [
+              "total_period",
+              "monthly",
+              "yearly"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "budget_id": {
+            "format": "uuid",
+            "title": "Budget Id",
+            "type": "string"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "max": {
+            "pattern": "^\\d{1,16}(\\.\\d{1,4})?$",
+            "title": "Max",
+            "type": "string"
+          },
+          "min": {
+            "pattern": "^\\d{1,16}(\\.\\d{1,4})?$",
+            "title": "Min",
+            "type": "string"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome",
+          "min",
+          "max",
+          "currency",
+          "basis",
+          "period",
+          "budget_id"
+        ],
+        "title": "ProjectFundingChoice",
         "type": "object"
       },
       "ProposalOptionsResponse": {
@@ -8422,18 +8791,128 @@
       "PublicInvention": {
         "description": "A published invention the party manages.",
         "properties": {
+          "content_locale": {
+            "default": "id",
+            "enum": [
+              "id",
+              "en"
+            ],
+            "title": "Content Locale",
+            "type": "string"
+          },
+          "creator_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creator Name"
+          },
+          "funding": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicProjectFunding"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
           },
+          "institution_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Institution Name"
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeaserPhoto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pitching_investor_count": {
+            "default": 0,
+            "title": "Pitching Investor Count",
+            "type": "integer"
+          },
+          "public_page_enabled": {
+            "default": false,
+            "title": "Public Page Enabled",
+            "type": "boolean"
+          },
           "role": {
             "title": "Role",
             "type": "string"
           },
+          "saved_count": {
+            "default": 0,
+            "title": "Saved Count",
+            "type": "integer"
+          },
+          "sector": {
+            "default": "",
+            "title": "Sector",
+            "type": "string"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "enum": [
+                  "IDEA",
+                  "PROTOTYPE",
+                  "PILOT",
+                  "WORKING",
+                  "MARKET"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
+            "type": "string"
+          },
+          "supporting_investor_count": {
+            "default": 0,
+            "title": "Supporting Investor Count",
+            "type": "integer"
+          },
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "tkt_level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tkt Level"
           }
         },
         "required": [
@@ -8442,6 +8921,167 @@
           "role"
         ],
         "title": "PublicInvention",
+        "type": "object"
+      },
+      "PublicInventionCardResponse": {
+        "description": "A public homepage card with its managing portfolio's collaboration history.",
+        "properties": {
+          "content_locale": {
+            "enum": [
+              "id",
+              "en"
+            ],
+            "title": "Content Locale",
+            "type": "string"
+          },
+          "creator_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creator Name"
+          },
+          "funding": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicProjectFunding"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "institution_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Institution Name"
+          },
+          "is_trending": {
+            "default": false,
+            "description": "Legacy highlight label for five or more independent verified partners in 14 days. Unused and false for the monthly selection.",
+            "title": "Is Trending",
+            "type": "boolean"
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeaserPhoto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pitching_investor_count": {
+            "default": 0,
+            "description": "Distinct investors discussing or confirming a future pitching time when shared by the owner; 0 otherwise.",
+            "minimum": 0.0,
+            "title": "Pitching Investor Count",
+            "type": "integer"
+          },
+          "portfolio_manager_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Managing party's display name, only with public history and an opted-in profile.",
+            "title": "Portfolio Manager Name"
+          },
+          "portfolio_partnership_count": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Started, publicly disclosed agreements confirmed by both sides for this managing portfolio. Null when no eligible public record exists. The count does not identify the free-text credited creator.",
+            "title": "Portfolio Partnership Count"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "saved_count": {
+            "description": "Distinct verified active accounts currently saving the invention.",
+            "minimum": 0.0,
+            "title": "Saved Count",
+            "type": "integer"
+          },
+          "sector": {
+            "title": "Sector",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "supporting_investor_count": {
+            "description": "Distinct publicly confirmed investors supporting this innovation.",
+            "minimum": 0.0,
+            "title": "Supporting Investor Count",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "tkt_level": {
+            "anyOf": [
+              {
+                "maximum": 9.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Self-declared TKT from the published version.",
+            "title": "Tkt Level"
+          }
+        },
+        "required": [
+          "supporting_investor_count",
+          "id",
+          "title",
+          "summary",
+          "sector",
+          "content_locale",
+          "tkt_level",
+          "saved_count",
+          "published_at"
+        ],
+        "title": "PublicInventionCardResponse",
         "type": "object"
       },
       "PublicInventionResponse": {
@@ -8490,6 +9130,22 @@
             "title": "Number",
             "type": "integer"
           },
+          "pitching_investor_count": {
+            "default": 0,
+            "title": "Pitching Investor Count",
+            "type": "integer"
+          },
+          "portfolio_partnership_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portfolio Partnership Count"
+          },
           "problem": {
             "title": "Problem",
             "type": "string"
@@ -8515,6 +9171,11 @@
                 "type": "null"
               }
             ]
+          },
+          "saved_count": {
+            "default": 0,
+            "title": "Saved Count",
+            "type": "integer"
           },
           "sector": {
             "title": "Sector",
@@ -8546,6 +9207,11 @@
             "title": "Summary",
             "type": "string"
           },
+          "supporting_investor_count": {
+            "default": 0,
+            "title": "Supporting Investor Count",
+            "type": "integer"
+          },
           "title": {
             "title": "Title",
             "type": "string"
@@ -8571,6 +9237,157 @@
         "title": "PublicInventionResponse",
         "type": "object"
       },
+      "PublicInventionSearchItem": {
+        "description": "One full-catalogue card, with only funding opted into catalogue and detail display.",
+        "properties": {
+          "content_locale": {
+            "enum": [
+              "id",
+              "en"
+            ],
+            "title": "Content Locale",
+            "type": "string"
+          },
+          "creator_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creator Name"
+          },
+          "funding": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicProjectFunding"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "institution_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Institution Name"
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeaserPhoto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pitching_investor_count": {
+            "default": 0,
+            "description": "Distinct investors discussing or confirming a future pitching time when shared by the owner; 0 otherwise.",
+            "minimum": 0.0,
+            "title": "Pitching Investor Count",
+            "type": "integer"
+          },
+          "portfolio_partnership_count": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Started, publicly disclosed agreements confirmed by both sides for this managing portfolio. Null when no eligible public record exists. The count does not identify the free-text credited creator.",
+            "title": "Portfolio Partnership Count"
+          },
+          "saved_count": {
+            "description": "Distinct verified active accounts currently saving the invention.",
+            "minimum": 0.0,
+            "title": "Saved Count",
+            "type": "integer"
+          },
+          "sector": {
+            "title": "Sector",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "supporting_investor_count": {
+            "description": "Distinct publicly confirmed investors supporting this innovation.",
+            "minimum": 0.0,
+            "title": "Supporting Investor Count",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "tkt_level": {
+            "anyOf": [
+              {
+                "maximum": 9.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Self-declared TKT from the published version.",
+            "title": "Tkt Level"
+          }
+        },
+        "required": [
+          "supporting_investor_count",
+          "id",
+          "title",
+          "summary",
+          "sector",
+          "content_locale",
+          "saved_count"
+        ],
+        "title": "PublicInventionSearchItem",
+        "type": "object"
+      },
+      "PublicInventionSearchResponse": {
+        "description": "A page of publicly discoverable innovations.",
+        "properties": {
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PublicInventionSearchItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "has_more"
+        ],
+        "title": "PublicInventionSearchResponse",
+        "type": "object"
+      },
       "PublicPageRequest": {
         "additionalProperties": false,
         "description": "Publish or withdraw the public invention page, independent of investor alerts (051).",
@@ -8589,6 +9406,20 @@
             ],
             "title": "Content Locale",
             "type": "string"
+          },
+          "creator_name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 0,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The person or team credited on public listings and detail.",
+            "title": "Creator Name"
           },
           "enabled": {
             "title": "Enabled",
@@ -8610,6 +9441,33 @@
             ],
             "description": "A short public field-test summary.",
             "title": "Field Test"
+          },
+          "funding_budget_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Publish the amount from this budget version as the funding sought; null withdraws it.",
+            "title": "Funding Budget Id"
+          },
+          "institution_name": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "minLength": 0,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Public institution credit for this work.",
+            "title": "Institution Name"
           },
           "photo": {
             "anyOf": [
@@ -8633,6 +9491,18 @@
             ],
             "description": "What the photo shows; required with one.",
             "title": "Photo Alt"
+          },
+          "show_funding_on_public_pages": {
+            "default": false,
+            "description": "Also show this selected budget in the public catalogue and on the invention detail.",
+            "title": "Show Funding On Public Pages",
+            "type": "boolean"
+          },
+          "show_pitching_activity": {
+            "default": false,
+            "description": "Allow the public card to show an aggregate count of active pitching schedules.",
+            "title": "Show Pitching Activity",
+            "type": "boolean"
           }
         },
         "required": [
@@ -8655,6 +9525,17 @@
             "title": "Content Locale",
             "type": "string"
           },
+          "creator_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creator Name"
+          },
           "enabled": {
             "default": false,
             "title": "Enabled",
@@ -8671,6 +9552,36 @@
             ],
             "title": "Field Test"
           },
+          "funding_budget_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Funding Budget Id"
+          },
+          "funding_choices": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectFundingChoice"
+            },
+            "title": "Funding Choices",
+            "type": "array"
+          },
+          "institution_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Institution Name"
+          },
           "photo": {
             "anyOf": [
               {
@@ -8680,6 +9591,16 @@
                 "type": "null"
               }
             ]
+          },
+          "show_funding_on_public_pages": {
+            "default": false,
+            "title": "Show Funding On Public Pages",
+            "type": "boolean"
+          },
+          "show_pitching_activity": {
+            "default": false,
+            "title": "Show Pitching Activity",
+            "type": "boolean"
           }
         },
         "title": "PublicPageResponse",
@@ -8762,6 +9683,16 @@
             ],
             "title": "Bio"
           },
+          "cv": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileCv"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "inventions": {
             "items": {
               "$ref": "#/components/schemas/PublicInvention"
@@ -8788,6 +9719,9 @@
             },
             "title": "Relationships",
             "type": "array"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/PublicProfileStats"
           }
         },
         "required": [
@@ -8799,6 +9733,128 @@
           "nothing_published"
         ],
         "title": "PublicProfileResponse",
+        "type": "object"
+      },
+      "PublicProfileStats": {
+        "description": "Aggregated public track-record metrics computed live for a party's portfolio.",
+        "properties": {
+          "active_investor_talks_count": {
+            "default": 0,
+            "title": "Active Investor Talks Count",
+            "type": "integer"
+          },
+          "deal_count": {
+            "default": 0,
+            "title": "Deal Count",
+            "type": "integer"
+          },
+          "in_talk_inventions_count": {
+            "default": 0,
+            "title": "In Talk Inventions Count",
+            "type": "integer"
+          },
+          "published_inventions_count": {
+            "default": 0,
+            "title": "Published Inventions Count",
+            "type": "integer"
+          },
+          "sectors": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Sectors",
+            "type": "array"
+          },
+          "stages": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "supporting_investors_count": {
+            "default": 0,
+            "title": "Supporting Investors Count",
+            "type": "integer"
+          },
+          "tkt_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tkt Max"
+          },
+          "tkt_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tkt Min"
+          },
+          "total_saved_count": {
+            "default": 0,
+            "title": "Total Saved Count",
+            "type": "integer"
+          }
+        },
+        "title": "PublicProfileStats",
+        "type": "object"
+      },
+      "PublicProjectFunding": {
+        "description": "One explicitly disclosed funding need for a named project outcome.",
+        "properties": {
+          "basis": {
+            "enum": [
+              "total_period",
+              "monthly",
+              "yearly"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "max": {
+            "pattern": "^\\d{1,16}(\\.\\d{1,4})?$",
+            "title": "Max",
+            "type": "string"
+          },
+          "min": {
+            "pattern": "^\\d{1,16}(\\.\\d{1,4})?$",
+            "title": "Min",
+            "type": "string"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome",
+          "min",
+          "max",
+          "currency",
+          "basis",
+          "period"
+        ],
+        "title": "PublicProjectFunding",
         "type": "object"
       },
       "PublicRelationship": {
@@ -10420,6 +11476,16 @@
             "title": "Bio",
             "type": "string"
           },
+          "cv": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileCv"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "expected_version": {
             "title": "Expected Version",
             "type": "integer"
@@ -11157,7 +12223,7 @@
         "type": "object"
       },
       "TeaserPhoto": {
-        "description": "The published photo, served without metadata from ``url``, with its size to reserve the space.",
+        "description": "An owner-selected public image, with its safe retrieval URL and display metadata.",
         "properties": {
           "alt": {
             "title": "Alt",
@@ -11202,6 +12268,17 @@
             "title": "Content Locale",
             "type": "string"
           },
+          "creator_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creator Name"
+          },
           "field_test_summary": {
             "anyOf": [
               {
@@ -11219,10 +12296,31 @@
             "title": "Follow Enabled",
             "type": "boolean"
           },
+          "funding": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicProjectFunding"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "institution_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Institution Name"
           },
           "inventor_name": {
             "title": "Inventor Name",
@@ -11243,6 +12341,18 @@
             "title": "Latest Updates",
             "type": "array"
           },
+          "managing_party_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Managing Party Id"
+          },
           "photo": {
             "anyOf": [
               {
@@ -11252,6 +12362,22 @@
                 "type": "null"
               }
             ]
+          },
+          "pitching_investor_count": {
+            "default": 0,
+            "title": "Pitching Investor Count",
+            "type": "integer"
+          },
+          "portfolio_partnership_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portfolio Partnership Count"
           },
           "published_at": {
             "anyOf": [
@@ -11264,6 +12390,11 @@
               }
             ],
             "title": "Published At"
+          },
+          "saved_count": {
+            "default": 0,
+            "title": "Saved Count",
+            "type": "integer"
           },
           "sector": {
             "title": "Sector",
@@ -11290,6 +12421,11 @@
           "summary": {
             "title": "Summary",
             "type": "string"
+          },
+          "supporting_investor_count": {
+            "default": 0,
+            "title": "Supporting Investor Count",
+            "type": "integer"
           },
           "title": {
             "title": "Title",
@@ -12159,7 +13295,7 @@
   "paths": {
     "/api/v1/auth/code": {
       "post": {
-        "description": "Email a six-digit code. The answer is the same whether or not the email has an account.\n\nArgs:\n    body (CodeRequest): Email, purpose and, for sign-up, the profile.\n    request (Request): The request.\n    session (SessionDep): Database session.\n\nReturns:\n    CodeSentResponse: Always ``{\"sent\": true}``.",
+        "description": "Email a six-digit code. The answer is the same whether or not the email has an account.\n\nArgs:\n    body (CodeRequest): Email, purpose and, for sign-up, the profile.\n    request (Request): The request.\n    response (Response): Carries the browser-binding cookie for password sign-ups.\n    session (SessionDep): Database session.\n\nReturns:\n    CodeSentResponse: Always ``{\"sent\": true}``.",
         "operationId": "request_code_api_v1_auth_code_post",
         "requestBody": {
           "content": {
@@ -12209,6 +13345,58 @@
         ]
       }
     },
+    "/api/v1/auth/password": {
+      "post": {
+        "description": "Authenticate a verified user with their password and issue a session cookie.",
+        "operationId": "password_login_api_v1_auth_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Failure"
+          }
+        },
+        "summary": "Sign in with an email and password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/sign-out": {
       "post": {
         "description": "Revoke this session and clear its cookie.\n\nArgs:\n    principal (PrincipalDep): Who is signed in.\n    response (Response): Clears the cookie.\n    session (SessionDep): Database session.",
@@ -12236,7 +13424,7 @@
     },
     "/api/v1/auth/verify": {
       "post": {
-        "description": "Check the code, start a session cookie and return the account.\n\nArgs:\n    body (VerifyRequest): Email and code.\n    response (Response): Carries the session cookie.\n    session (SessionDep): Database session.\n\nReturns:\n    MeResponse: The signed-in account.",
+        "description": "Check the code, start a session cookie and return the account.\n\nArgs:\n    body (VerifyRequest): Email and code.\n    request (Request): The request carrying any signup browser-binding cookie.\n    response (Response): Carries the session cookie.\n    session (SessionDep): Database session.\n\nReturns:\n    MeResponse: The signed-in account.",
         "operationId": "verify_api_v1_auth_verify_post",
         "requestBody": {
           "content": {
@@ -14741,6 +15929,92 @@
         "summary": "Revoke a grant",
         "tags": [
           "documents"
+        ]
+      }
+    },
+    "/api/v1/homepage/matches": {
+      "get": {
+        "description": "Return the signed-in verified investor's own best eligible match and its aspect scores.\n\nArgs:\n    response (Response): The outgoing response, never shared or cached.\n    principal (PrincipalDep): Who is signed in and which party they act as.\n    session (SessionDep): Database session.\n    acting_party_id (UUID | None): Expected context for the private read.\n    invention_id (list[UUID] | None): IDs on one public catalogue page. Omit for homepage highlights.\n\nReturns:\n    list[HomepageMatchResponse]: The overall percentage and aspect scores from one eligible mandate, if known.",
+        "operationId": "homepage_matches_api_v1_homepage_matches_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "acting_party_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Acting Party Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "invention_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "maxItems": 12,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Invention Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HomepageMatchResponse"
+                  },
+                  "title": "Response Homepage Matches Api V1 Homepage Matches Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Failure"
+          }
+        },
+        "summary": "Read my overall and per-aspect fit for public innovation cards",
+        "tags": [
+          "matching"
         ]
       }
     },
@@ -20652,8 +21926,48 @@
     },
     "/api/v1/saved-items": {
       "get": {
-        "description": "List what the acting party saved.\n\nArgs:\n    principal (PrincipalDep): Who is signed in.\n    session (SessionDep): Database session.\n\nReturns:\n    list[MarkedItem]: Saved subjects.",
+        "description": "List the active party's saved subjects, optionally checking only the requested invention IDs.\n\nArgs:\n    principal (PrincipalDep): Who is signed in.\n    session (SessionDep): Database session.\n    response (Response): Marks private saved state uncacheable.\n    invention_id (list[UUID] | None): Limit results to these invention IDs when supplied.\n    acting_party_id (UUID | None): Expected active party for a context-sensitive read.\n\nReturns:\n    list[MarkedItem]: Saved subjects.",
         "operationId": "list_saved_api_v1_saved_items_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "invention_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Invention Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "acting_party_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Acting Party Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -20668,6 +21982,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation failed"
           },
           "default": {
             "content": {
@@ -21768,6 +23092,139 @@
         "summary": "Complete a task",
         "tags": [
           "discussion"
+        ]
+      }
+    },
+    "/api/v1/teasers/inventions": {
+      "get": {
+        "description": "Show up to three current publications whose owners enabled their public page.\n\nArgs:\n    response (Response): The outgoing response, kept out of shared caches.\n    session (SessionDep): Database session.\n    selection (Literal[\"monthly\"] | None): Rank by independent verified investor saves since the start of the\n        calendar month in Asia/Jakarta, omitting zero counts. Omit to use the legacy highlight selection.\n\nReturns:\n    list[PublicInventionCardResponse]: Public cards ranked by qualifying partner activity, then publication date.",
+        "operationId": "recent_public_inventions_api_v1_teasers_inventions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "selection",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "monthly",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Selection"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PublicInventionCardResponse"
+                  },
+                  "title": "Response Recent Public Inventions Api V1 Teasers Inventions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Failure"
+          }
+        },
+        "summary": "List public homepage invention cards",
+        "tags": [
+          "subscriptions"
+        ]
+      }
+    },
+    "/api/v1/teasers/inventions/search": {
+      "get": {
+        "description": "Browse or search public invention pages as a guest. A blank query browses the catalogue.",
+        "operationId": "search_public_inventions_api_v1_teasers_inventions_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 160,
+              "pattern": "^[^\\x00]*$",
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicInventionSearchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Failure"
+          }
+        },
+        "summary": "Search public innovations by title or credited creator",
+        "tags": [
+          "subscriptions"
         ]
       }
     },

@@ -7,10 +7,11 @@ test.beforeEach(({}, testInfo) => {
 
 async function startSignUp(page: import('@playwright/test').Page, persona: 'inovator' | 'mitra', email: string) {
   await page.goto('/start');
-  await page.getByRole('radio', { name: persona === 'inovator' ? /Saya punya inovasi/ : /Saya berinvestasi/ }).check();
-  await page.getByRole('textbox', { name: /Nama tampilan/ }).fill(persona === 'inovator' ? 'Rani' : 'Bima');
+  await page.getByRole('radio', { name: persona === 'inovator' ? /Inovator/ : /Investor/ }).check();
+  await page.getByRole('textbox', { name: /Nama/ }).fill(persona === 'inovator' ? 'Rani' : 'Bima');
   await page.getByRole('textbox', { name: /Email/ }).fill(email);
-  await page.getByRole('button', { name: 'Kirim kode' }).click();
+  await page.getByLabel(/Kata sandi/).fill('Contoh-untuk-form');
+  await page.getByRole('button', { name: 'Daftar' }).click();
   await expect(page).toHaveURL(/\/start\/kode$/);
 }
 
@@ -22,7 +23,7 @@ for (const [persona, home, heading] of [
     const email = uniqueEmail(persona);
 
     await startSignUp(page, persona, email);
-    await expect(page.getByText(`Kami mengirim kode enam angka ke ${email}`)).toBeVisible();
+    await expect(page.getByText(email, { exact: true })).toBeVisible();
     await page.getByRole('textbox', { name: /Kode verifikasi/ }).fill(await latestCode(page.request, email));
     await page.getByRole('button', { name: 'Masuk' }).click();
 
@@ -54,6 +55,9 @@ test('a signed-out visit returns to the page after sign-in', async ({ page }) =>
   await page.goto('/settings');
   await expect(page).toHaveURL(/\/start\?kembali=%2Fsettings$/);
   await page.getByRole('link', { name: 'Masuk' }).click();
+  await expect(page).toHaveURL(/masuk=1/);
+  await page.getByRole('link', { name: 'Masuk dengan kode email' }).click();
+  await expect(page).toHaveURL(/metode=kode/);
   await page.getByRole('textbox', { name: /Email/ }).fill(email);
   await page.getByRole('button', { name: 'Kirim kode' }).click();
   await expect(page).toHaveURL(/\/start\/kode$/);

@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncIterator, Callable
 from typing import Any
+from uuid import uuid4
 
 import pytest
 from httpx import AsyncClient
@@ -201,6 +202,32 @@ async def test_saved_items_belong_to_one_party(partner: AsyncClient, inventors: 
     assert (await partner.request("DELETE", path, json={"acting_party_id": party})).status_code == 204
     gone = await partner.request("DELETE", path, json={"acting_party_id": party})
     assert gone.status_code == 404
+
+
+async def test_filtered_saved_status_reads_only_requested_inventions_in_the_expected_context(
+    partner: AsyncClient, inventors: LoadedInventors, new_client: Callable[[], AsyncClient]
+) -> None:
+    """The homepage gets a private bounded projection of the same list as discovery."""
+    party = partner.headers["X-Acting-Party"]
+    first, second = inventors.inventions["F01"], inventors.inventions["F02"]
+    url = "/api/v1/saved-items"
+    for invention in (first, second):
+        assert (await partner.put(f"{url}/INVENTION/{invention}", json={"acting_party_id": party})).status_code == 200
+    query = {"acting_party_id": party, "invention_id": [second, str(uuid4()), second]}
+    filtered = await partner.get(url, params=query)
+    assert filtered.status_code == 200, filtered.text
+    assert filtered.headers["Cache-Control"] == "private, no-store"
+    assert filtered.json() == [{"subject_type": "INVENTION", "subject_id": second}]
+    async with new_client() as guest:
+        assert (await guest.get(url, params=query)).status_code == 401
+    other = inventors.clients["rani"]
+    assert (await other.get(url, params=query)).json()["error"]["code"] == "STALE_CONTEXT"
+    assert (await other.get(url, params={"invention_id": [first, second]})).json() == []
+    assert (await partner.get(url, params={"invention_id": [first] * 51})).status_code == 422
+    assert (
+        await partner.request("DELETE", f"{url}/INVENTION/{second}", json={"acting_party_id": party})
+    ).status_code == 204
+    assert (await partner.get(url, params=query)).json() == []
 
 
 async def test_less_relevant_hides_for_that_party_only(partner: AsyncClient, inventors: LoadedInventors) -> None:

@@ -13,6 +13,7 @@ from app.identity.repository.sqlalchemy.models import (
     AccountRecord,
     EmailCodeRecord,
     MailboxMessageRecord,
+    PasswordLoginAttemptRecord,
     SessionRecord,
 )
 
@@ -40,6 +41,27 @@ class SqlAlchemyIdentityRepository:
             session (AsyncSession): The request's session.
         """
         self.session = session
+
+    async def lock_identity(self, key: str) -> None:
+        """Serialize authentication decisions even before an account exists."""
+        await self.session.execute(select(func.pg_advisory_xact_lock(func.hashtextextended("identity:" + key, 0))))
+
+    async def password_limit(self, email: str, address: str, since: datetime) -> bool:
+        """Serialize rate checks for both scopes and prune expired attempt metadata."""
+        await self.lock_identity("pw-address:" + address)
+        await self.lock_identity("pw-email:" + email)
+        attempt = PasswordLoginAttemptRecord
+        await self.session.execute(delete(attempt).where(attempt.created_at <= since))
+        for condition, limit in ((attempt.email_sha256 == email, 5), (attempt.address_sha256 == address, 20)):
+            count = await self.session.scalar(select(func.count()).select_from(attempt).where(condition))
+            if count is not None and count >= limit:
+                return True
+        return False
+
+    async def record_password_failure(self, email: str, address: str) -> None:
+        """Store a failed attempt against both scopes."""
+        self.session.add(PasswordLoginAttemptRecord(email_sha256=email, address_sha256=address))
+        await self.session.flush()
 
     async def find_account_by_email(self, email: str, *, lock: bool = False) -> AccountModel | None:
         """Find an account by normalized email.
@@ -208,7 +230,7 @@ class SqlAlchemyIdentityRepository:
         await self.session.execute(
             update(EmailCodeRecord)
             .where(EmailCodeRecord.email == email, EmailCodeRecord.consumed_at.is_(None))
-            .values(consumed_at=now)
+            .values(consumed_at=now, pending_password_hash=None, browser_token_sha256=None)
         )
 
     async def add_session(self, **values: Any) -> None:
@@ -250,6 +272,9 @@ class SqlAlchemyIdentityRepository:
 
     async def remove_sign_in_records(self, account_id: UUID, email: str) -> None:
         """Remove the account's login credentials and previously issued development messages."""
+        await self.session.execute(
+            update(AccountRecord).where(AccountRecord.id == account_id).values(password_hash=None)
+        )
         await self.session.execute(delete(SessionRecord).where(SessionRecord.account_id == account_id))
         await self.session.execute(delete(EmailCodeRecord).where(EmailCodeRecord.email == email))
         await self.session.execute(delete(MailboxMessageRecord).where(MailboxMessageRecord.to_email == email))

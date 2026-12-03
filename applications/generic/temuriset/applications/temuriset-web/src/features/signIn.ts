@@ -9,6 +9,21 @@ export type PendingSignIn = {
   returnTo: string | null;
 };
 
+/** Return only to a local, browser-safe pathname, optionally including its query and anchor. */
+export function safeReturn(value: unknown): string | null {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return null;
+  return Array.from(value).some(char => char.charCodeAt(0) < 32) ? null : value;
+}
+
+export function startPath(purpose: PendingSignIn['purpose'], returnTo: string | null, editEmail = false, emailCode = false): string {
+  const params = new URLSearchParams();
+  if (purpose === 'sign_in') params.set('masuk', '1');
+  if (returnTo) params.set('kembali', returnTo);
+  if (editEmail) params.set('ubah', '1');
+  if (purpose === 'sign_in' && emailCode) params.set('metode', 'kode');
+  return params.size ? `/start?${params}` : '/start';
+}
+
 const KEY = 'tr_masuk';
 
 export function savePending(pending: PendingSignIn): void {
@@ -24,7 +39,18 @@ export function parsePending(raw: string | null): PendingSignIn | null {
   try {
     const value: unknown = JSON.parse(raw ?? 'null');
     const pending = value as Partial<PendingSignIn> | null;
-    return typeof pending?.email === 'string' && (pending.purpose === 'sign_up' || pending.purpose === 'sign_in') ? (pending as PendingSignIn) : null;
+    if (
+      typeof pending?.email !== 'string' ||
+      !EMAIL_PATTERN.test(pending.email) ||
+      (pending.purpose !== 'sign_up' && pending.purpose !== 'sign_in')
+    ) {
+      return null;
+    }
+    const { email, purpose, display_name, locale, time_zone, persona } = pending;
+    if ([display_name, locale, time_zone, persona].some((field) => field != null && typeof field !== 'string')) {
+      return null;
+    }
+    return { email, purpose, display_name, locale, time_zone, persona, returnTo: safeReturn(pending.returnTo) };
   } catch {
     return null;
   }

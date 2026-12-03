@@ -111,13 +111,17 @@ describe('public updates (spec 052)', () => {
       published_at: '2026-11-20T10:00:00Z',
       follow_enabled: true,
       content_locale: 'id' as const,
-      latest_updates: [{ id: UPDATE.id, title: UPDATE.title, body: UPDATE.body, content_locale: 'id' as const, published_at: '2026-11-21T03:00:00Z' }],
+      latest_updates: [{ id: UPDATE.id, title: UPDATE.title, body: UPDATE.body + ' Sampel berikutnya diuji di dua desa.', content_locale: 'id' as const, published_at: '2026-11-21T03:00:00Z' }],
     };
     render(<TeaserView teaser={teaser} locale="en" />);
 
-    const section = screen.getByRole('region', { name: 'Latest updates' });
+    const section = screen.getByRole('region', { name: 'Innovation updates' });
     expect(within(section).getByRole('heading', { name: 'Uji lapangan kedua' })).toHaveAttribute('lang', 'id');
     expect(within(section).getByText('21 November 2026')).toHaveAttribute('datetime', '2026-11-21T03:00:00Z');
     expect(within(section).getByText(/Written in Indonesian/)).toBeInTheDocument();
+    expect(within(section).getByText(UPDATE.body)).toBeVisible();
+    expect(document.body.textContent).not.toContain('Sampel berikutnya');
+    expect(screen.getByRole('link', { name: 'Sign up to review' })).toHaveAttribute('href', `/en/start?kembali=${encodeURIComponent(`/inventions/${INVENTION}`)}`);
+    expect(screen.getByText('Open documents the inventor shares with you.')).toBeVisible();
   });
 });

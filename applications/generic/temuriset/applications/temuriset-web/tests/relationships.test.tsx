@@ -53,6 +53,76 @@ it('renders only projected public fields and omits private counterpart links', a
   expect((await axe.run(container, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false }, 'landmark-unique': { enabled: false } } })).violations).toEqual([]);
 });
 
+it('renders innovator KPI stats, structured mini CV, portfolio cards, and back link cleanly', async () => {
+  const { container } = render(
+    <PublicProfileView
+      backHref="/temuan/inv-1"
+      profile={{
+        party_id: 'alya',
+        name: 'Alya Prameswari',
+        bio: 'Peneliti aksesibilitas perkotaan bersama komunitas disabilitas.',
+        cv: {
+          headline: 'Lead Product Engineer · Teknologi Aksesibilitas',
+          location: 'Surakarta, Jawa Tengah',
+          current_role: 'Lead Product Engineer',
+          current_organization: 'Studio Akses Kota',
+          expertise: ['Aksesibilitas Kota', 'Pemetaan GIS'],
+          experience: [
+            { role: 'Lead Product Engineer', organization: 'Studio Akses Kota', period: '2023 – Sekarang', summary: 'Memimpin pemetaan rute bebas tangga.' },
+          ],
+          education: [
+            { degree: 'S2 Teknik Informatika', institution: 'Universitas Muhammadiyah Surakarta', year: '2022', field: 'Sistem Informasi Geografis' },
+          ],
+          highlights: [
+            { title: 'Hibah Inovasi Sosial', issuer: 'Kemendikbudristek', year: '2025' },
+          ],
+        },
+        stats: {
+          published_inventions_count: 4,
+          in_talk_inventions_count: 1,
+          active_investor_talks_count: 3,
+          deal_count: 2,
+          supporting_investors_count: 2,
+          total_saved_count: 12,
+          tkt_min: 5,
+          tkt_max: 6,
+          sectors: ['Mobilitas dan aksesibilitas'],
+          stages: ['PROTOTYPE'],
+        },
+        inventions: [
+          {
+            id: 'inv-1',
+            title: 'RuteRamah',
+            role: 'Pengelola inovasi',
+            summary: 'Peta jalur bebas tangga untuk pengguna kursi roda.',
+            sector: 'Mobilitas dan aksesibilitas',
+            stage: 'PROTOTYPE',
+            tkt_level: 5,
+            public_page_enabled: true,
+            saved_count: 6,
+            pitching_investor_count: 3,
+            supporting_investor_count: 2,
+          },
+        ],
+        relationships: [],
+        nothing_published: false,
+      }}
+    />,
+  );
+
+  expect(screen.getByRole('link', { name: 'Kembali ke inovasi' })).toHaveAttribute('href', '/temuan/inv-1');
+  expect(screen.getByText('Proyek terbit')).toBeVisible();
+  expect(screen.getByText('Sedang diskusi investor')).toBeVisible();
+  expect(screen.getByText('3 investor aktif')).toBeVisible();
+  expect(screen.getByText('Kerja sama / Deal')).toBeVisible();
+  expect(screen.getByText('2 investor pendukung')).toBeVisible();
+  expect(screen.getByText('S2 Teknik Informatika')).toBeVisible();
+  expect(screen.getByText('Universitas Muhammadiyah Surakarta')).toBeVisible();
+  expect(screen.getByText('Hibah Inovasi Sosial')).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Lihat inovasi' })).toHaveAttribute('href', '/temuan/inv-1');
+  expect((await axe.run(container, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false }, 'landmark-unique': { enabled: false } } })).violations).toEqual([]);
+});
+
 it('focuses validation feedback and links it to the editable field', () => {
   const failure = new ApiError('VALIDATION_FAILED', 'Periksa cakupan', { retryable: false }, 'ref-j05', {
     details: [{ loc: ['body', 'values', 'scope'], msg: 'Cakupan wajib diisi.' }],

@@ -23,6 +23,7 @@ NOT_DATA_ROUTES = {
     ("GET", "/api/v1/capabilities"),
     ("POST", "/api/v1/auth/code"),
     ("POST", "/api/v1/auth/verify"),
+    ("POST", "/api/v1/auth/password"),  # Browser authentication is covered in identity/test_passwords.py.
     ("POST", "/api/v1/auth/sign-out"),
     ("GET", "/api/v1/me"),
     ("PATCH", "/api/v1/me"),
@@ -60,6 +61,8 @@ NOT_DATA_ROUTES = {
     ("POST", "/api/v1/follows/manage"),
     ("PUT", "/api/v1/follows/manage"),
     ("POST", "/api/v1/follows/unfollow"),
+    ("GET", "/api/v1/teasers/inventions"),  # Owner-enabled pages only, tested in integration/portfolio.
+    ("GET", "/api/v1/teasers/inventions/search"),  # Public title and opt-in credit, tested in integration/portfolio.
     ("GET", "/api/v1/teasers/inventions/{invention_id}"),
     ("GET", "/api/v1/teasers/inventions/{invention_id}/photo"),  # Public photo; gated in tests/integration/portfolio.
     ("POST", "/api/v1/organizations"),
@@ -267,6 +270,7 @@ ROUTES: dict[tuple[str, str], Case] = {
         {"Idempotency-Key": "isolation-archive"},
     ),
     ("GET", "/api/v1/inventions/{invention_id}/fit"): Case("GET", lambda o: f"/api/v1/inventions/{o.invention_id}/fit"),
+    ("GET", "/api/v1/homepage/matches"): Case("GET", lambda _o: "/api/v1/homepage/matches"),
     ("GET", "/api/v1/fit"): Case("GET", lambda o: f"/api/v1/fit?invention_id={o.published_invention_id}"),
     ("POST", "/api/v1/documents/upload-intents"): Case(
         "POST",

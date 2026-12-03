@@ -8,6 +8,7 @@ export type Route = {
   status?: number;
   /** Accessible name of the route's primary action, checked at 200% text. */
   primary?: string;
+  primaryRole?: 'button' | 'link';
 };
 
 /**
@@ -15,13 +16,17 @@ export type Route = {
  * screen is checked everywhere by adding one line here (spec 003 FR-005).
  */
 export const ROUTES: Route[] = [
-  { path: '/start', persona: null, primary: 'Kirim kode' },
-  { path: '/langganan', persona: null, primary: 'Berlangganan' },
+  { path: '/', persona: null, primary: 'Lihat semua katalog', primaryRole: 'link' },
+  { path: '/en', persona: null, primary: 'View full catalogue', primaryRole: 'link' },
+  { path: '/start', persona: null, primary: 'Daftar' },
+  { path: '/cari', persona: null, primary: 'Cari' },
+  { path: '/en/search?q=innovation', persona: null, primary: 'Search' },
+  { path: '/langganan', persona: null, primary: 'Buka katalog inovasi', primaryRole: 'link' },
   { path: '/langganan/konfirmasi?token=tidak-ada-token-ini-1234', persona: null, primary: 'Konfirmasi langganan' },
   { path: '/temuan/00000000-0000-4000-8000-000000000000', persona: null, status: 404 },
-  { path: '/start?masuk=1', persona: null, primary: 'Kirim kode' },
-  { path: '/en/start', persona: null, primary: 'Send code' },
-  { path: '/en/subscribe', persona: null, primary: 'Subscribe' },
+  { path: '/start?masuk=1', persona: null, primary: 'Masuk' },
+  { path: '/en/start', persona: null, primary: 'Sign up' },
+  { path: '/en/subscribe', persona: null, primary: 'Browse innovation catalogue', primaryRole: 'link' },
   { path: '/en/subscribe/confirm?token=tidak-ada-token-ini-1234', persona: null, primary: 'Confirm subscription' },
   { path: '/en/inventions/00000000-0000-4000-8000-000000000000', persona: null, status: 404 },
   { path: '/home', persona: 'inovator' },

@@ -22,6 +22,7 @@ class AccountRecord(MutableRow, Base):
     )
 
     email: Mapped[str] = mapped_column(String(254), unique=True)
+    password_hash: Mapped[str | None] = mapped_column(String(160))
     email_verified_at: Mapped[datetime | None]
     display_name: Mapped[str] = mapped_column(String(80))
     locale: Mapped[str] = mapped_column(String(8))
@@ -46,12 +47,27 @@ class EmailCodeRecord(Row, Base):
     purpose: Mapped[str] = mapped_column(String(16))
     code_sha256: Mapped[str] = mapped_column(String(64))
     salt: Mapped[str] = mapped_column(String(32))
+    pending_password_hash: Mapped[str | None] = mapped_column(String(160))
+    browser_token_sha256: Mapped[str | None] = mapped_column(String(64))
     # Name, locale, time zone and persona typed at sign-up, applied only when the code is verified.
     profile: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     requester_address_sha256: Mapped[str] = mapped_column(String(64))
     expires_at: Mapped[datetime]
     attempts: Mapped[int] = mapped_column(default=0, server_default="0")
     consumed_at: Mapped[datetime | None]
+
+
+class PasswordLoginAttemptRecord(Row, Base):
+    """Throttle password attempts without storing the address or email."""
+
+    __tablename__ = "password_login_attempts"
+    __table_args__ = (
+        Index("ix_password_attempt_email_time", "email_sha256", "created_at"),
+        Index("ix_password_attempt_address_time", "address_sha256", "created_at"),
+        Index("ix_password_attempt_time", "created_at"),
+    )
+    email_sha256: Mapped[str] = mapped_column(String(64))
+    address_sha256: Mapped[str] = mapped_column(String(64))
 
 
 class SessionRecord(Row, Base):

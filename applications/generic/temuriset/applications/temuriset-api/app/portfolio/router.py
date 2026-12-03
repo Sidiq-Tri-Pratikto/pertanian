@@ -209,7 +209,24 @@ async def read_public(invention_id: UUID, _: PrincipalDep, session: SessionDep) 
     Returns:
         PublicInventionResponse: The projection.
     """
-    return await PortfolioService(session).public_view(invention_id)
+    from app.portfolio.repository.sqlalchemy.repository import SqlAlchemyPortfolioRepository
+    from app.relationships.service.service import RelationshipService
+
+    view = await PortfolioService(session).public_view(invention_id)
+    relationships = RelationshipService(session)
+    cards = await SqlAlchemyPortfolioRepository(session).public_cards_by_ids([invention_id])
+    supporters = await relationships.supporting_investor_counts([invention_id])
+    portfolios = await relationships.portfolio_history([invention_id])
+    card = cards.get(invention_id)
+    partnership_count, _ = portfolios.get(invention_id, (None, None))
+    return view.model_copy(
+        update={
+            "portfolio_partnership_count": partnership_count,
+            "saved_count": card.saved_count if card else 0,
+            "pitching_investor_count": card.pitching_investor_count if card else 0,
+            "supporting_investor_count": supporters.get(invention_id, 0),
+        }
+    )
 
 
 @router.get("/{invention_id}/updates", summary="List the invention's public updates")

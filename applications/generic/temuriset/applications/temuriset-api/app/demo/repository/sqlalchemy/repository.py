@@ -27,6 +27,7 @@ _DELETES = (
     "DELETE FROM preflights WHERE actor_party_id = ANY(:parties)",
     "DELETE FROM match_runs WHERE actor_party_id = ANY(:parties)",
     "DELETE FROM saved_items WHERE party_id = ANY(:parties)",
+    "UPDATE saved_items SET saved_by_account_id = NULL WHERE saved_by_account_id = ANY(:accounts)",
     "DELETE FROM relevance_feedback WHERE party_id = ANY(:parties)",
     "DELETE FROM search_documents WHERE owner_party_id = ANY(:parties)",
     "DELETE FROM external_handoffs WHERE partner_party_id = ANY(:parties) OR actor_party_id = ANY(:parties)",

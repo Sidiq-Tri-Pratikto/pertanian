@@ -6,6 +6,9 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app.core.types import CurrencyCode, Money
+from app.needs.model.schema import Basis
+
 Stage = Literal["IDEA", "PROTOTYPE", "PILOT", "WORKING", "MARKET"]
 Timing = Literal["CURRENT", "PLANNED", "REQUESTED"]
 Provenance = Literal["SOURCE_REPORTED", "SELF_DECLARED", "PROVIDED", "REVIEWED", "UNKNOWN"]
@@ -141,12 +144,66 @@ class PublicPhotoResponse(BaseModel):
     orientation: int = Field(default=1, description="EXIF orientation 1 to 8, read before metadata was removed.")
 
 
+class TeaserPhoto(BaseModel):
+    """An owner-selected public image, with its safe retrieval URL and display metadata."""
+
+    url: str
+    alt: str
+    width: int
+    height: int
+    orientation: int = 1
+
+    @classmethod
+    def from_selection(
+        cls,
+        invention_id: UUID,
+        version_id: UUID | None,
+        alt: str | None,
+        width: int | None,
+        height: int | None,
+        orientation: int | None,
+    ) -> "TeaserPhoto | None":
+        """Project the selected version through the public, metadata-stripping photo endpoint."""
+        if version_id is None or not width or not height:
+            return None
+        return cls(
+            url=f"/api/v1/teasers/inventions/{invention_id}/photo?v={str(version_id)[:8]}",
+            alt=alt or "",
+            width=width,
+            height=height,
+            orientation=orientation or 1,
+        )
+
+
+class PublicProjectFunding(BaseModel):
+    """One explicitly disclosed funding need for a named project outcome."""
+
+    outcome: str
+    min: Money
+    max: Money
+    currency: CurrencyCode
+    basis: Basis
+    period: str
+
+
+class ProjectFundingChoice(PublicProjectFunding):
+    """The version-specific budget identifier is only for the owner's publication control."""
+
+    budget_id: UUID
+
+
 class PublicPageResponse(BaseModel):
     """The owner's choices for the public invention page (051)."""
 
     enabled: bool = False
     field_test: str | None = None
+    creator_name: str | None = None
+    institution_name: str | None = None
     photo: PublicPhotoResponse | None = None
+    show_pitching_activity: bool = False
+    funding_budget_id: UUID | None = None
+    show_funding_on_public_pages: bool = False
+    funding_choices: list[ProjectFundingChoice] = Field(default_factory=list)
     content_locale: Literal["id", "en"] = "id"
 
 
@@ -195,6 +252,20 @@ class PublicPageRequest(BaseModel):
     expected_version: int
     enabled: bool
     field_test: str | None = Field(default=None, max_length=600, description="A short public field-test summary.")
+    show_pitching_activity: bool = Field(
+        default=False, description="Allow the public card to show an aggregate count of active pitching schedules."
+    )
+    funding_budget_id: UUID | None = Field(
+        default=None,
+        description="Publish the amount from this budget version as the funding sought; null withdraws it.",
+    )
+    show_funding_on_public_pages: bool = Field(
+        default=False, description="Also show this selected budget in the public catalogue and on the invention detail."
+    )
+    creator_name: _text(200) | None = Field(
+        default=None, description="The person or team credited on public listings and detail."
+    )
+    institution_name: _text(160) | None = Field(default=None, description="Public institution credit for this work.")
     photo: PublicPhotoChoice | None = None
     photo_alt: str | None = Field(default=None, max_length=200, description="What the photo shows; required with one.")
     content_locale: Literal["id", "en"] = Field(default="id", description="The language the owner wrote in.")
@@ -240,6 +311,23 @@ class PublicClaimResponse(BaseModel):
     asserted_at: datetime | None
 
 
+class PublicMatchPublication(BaseModel):
+    """Published invention fields used by the matching engine, without private fact keys or evidence links."""
+
+    id: UUID
+    managing_party_id: UUID
+    number: int
+    title: str
+    summary: str
+    problem: str
+    solution: str
+    stage: Stage | None
+    sector: str
+    keywords: list[str]
+    tkt_level: int | None
+    authority_statuses: list[str] | None
+
+
 class PublicInventionResponse(BaseModel):
     """The published version and nothing private."""
 
@@ -259,6 +347,78 @@ class PublicInventionResponse(BaseModel):
     claims: list[PublicClaimResponse]
     published_at: datetime | None
     readiness: ReadinessResponse | None = None
+    portfolio_partnership_count: int | None = None
+    saved_count: int = 0
+    pitching_investor_count: int = 0
+    supporting_investor_count: int = 0
+
+
+class PublicCardListing(BaseModel):
+    """Current published card, its public credit and the activity the owner chose to share."""
+
+    id: UUID
+    title: str
+    summary: str
+    sector: str
+    content_locale: Literal["id", "en"]
+    tkt_level: int | None = Field(default=None, ge=1, le=9, description="Self-declared TKT from the published version.")
+    funding: PublicProjectFunding | None = None
+    photo: TeaserPhoto | None = None
+    creator_name: str | None = None
+    institution_name: str | None = None
+    pitching_investor_count: int = Field(
+        default=0,
+        ge=0,
+        description=(
+            "Distinct investors discussing or confirming a future pitching time when shared by the owner; 0 otherwise."
+        ),
+    )
+    saved_count: int = Field(ge=0, description="Distinct verified active accounts currently saving the invention.")
+
+
+class PublicPortfolioTotals(BaseModel):
+    """Publicly confirmed support for an innovation and its managing portfolio."""
+
+    supporting_investor_count: int = Field(
+        ge=0, description="Distinct publicly confirmed investors supporting this innovation."
+    )
+    portfolio_partnership_count: int | None = Field(
+        default=None,
+        ge=1,
+        description="Started, publicly disclosed agreements confirmed by both sides for this managing portfolio. "
+        "Null when no eligible public record exists. The count does not identify the free-text credited creator.",
+    )
+
+
+class PublicInventionSearchItem(PublicCardListing, PublicPortfolioTotals):
+    """One full-catalogue card, with only funding opted into catalogue and detail display."""
+
+
+class PublicInventionSearchResponse(BaseModel):
+    """A page of publicly discoverable innovations."""
+
+    items: list[PublicInventionSearchItem]
+    has_more: bool
+
+
+class PublicInventionCard(PublicCardListing):
+    """Published portfolio information for one public homepage card."""
+
+    published_at: datetime | None
+    tkt_level: int | None = Field(ge=1, le=9, description="Self-declared TKT from the published version.")
+    is_trending: bool = Field(
+        default=False,
+        description="Legacy highlight label for five or more independent verified partners in 14 days. "
+        "Unused and false for the monthly selection.",
+    )
+
+
+class PublicInventionCardResponse(PublicInventionCard, PublicPortfolioTotals):
+    """A public homepage card with its managing portfolio's collaboration history."""
+
+    portfolio_manager_name: str | None = Field(
+        default=None, description="Managing party's display name, only with public history and an opted-in profile."
+    )
 
 
 UpdateStatus = Literal["DRAFT", "PUBLISHED", "WITHDRAWN"]

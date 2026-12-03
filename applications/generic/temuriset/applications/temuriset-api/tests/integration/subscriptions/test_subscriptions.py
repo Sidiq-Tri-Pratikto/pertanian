@@ -306,6 +306,14 @@ async def test_the_teaser_shows_only_the_brief_public_summary(
         "tkt_level",
         "keywords",
         "inventor_name",
+        "managing_party_id",
+        "creator_name",
+        "institution_name",
+        "funding",
+        "portfolio_partnership_count",
+        "saved_count",
+        "pitching_investor_count",
+        "supporting_investor_count",
         "published_at",
         "follow_enabled",
         "field_test_summary",
@@ -313,6 +321,14 @@ async def test_the_teaser_shows_only_the_brief_public_summary(
         "content_locale",
         "latest_updates",
     }
+    assert (body["creator_name"], body["institution_name"], body["funding"]) == (None, None, None)
+    assert (
+        body["managing_party_id"],
+        body["portfolio_partnership_count"],
+        body["saved_count"],
+        body["pitching_investor_count"],
+        body["supporting_investor_count"],
+    ) == (None, None, 0, 0, 0)
     # Investor news alone opens no public page: no field test, photo or updates, not indexable (specs 051, 052).
     assert (body["follow_enabled"], body["field_test_summary"], body["photo"], body["latest_updates"]) == (
         False,

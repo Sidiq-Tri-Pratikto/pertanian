@@ -1,0 +1,62 @@
+.record {
+  position: relative;
+  z-index: 2;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  max-width: 100%;
+  color: var(--tr-sys-color-selected-foreground);
+  font-size: .8125rem;
+  font-weight: var(--tr-ref-weight-semibold);
+  line-height: 1.45;
+}
+.record svg { flex: none; }
+.infoButton {
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--tr-sys-color-link);
+  cursor: pointer;
+  opacity: .8;
+}
+.infoButton:hover, .infoButton:focus-visible { opacity: 1; background: var(--tr-sys-color-selected-surface); }
+.infoButton:focus-visible { outline: 2px solid var(--tr-sys-color-focus); outline-offset: 2px; }
+.infoButton svg { width: .85rem; height: .85rem; }
+.tip {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + .45rem);
+  z-index: 20;
+  width: min(16.5rem, 76vw);
+  padding: .58rem .72rem;
+  border-radius: var(--tr-sys-radius-control);
+  border: 1px solid var(--tr-sys-color-selected-border);
+  background: var(--tr-sys-color-surface);
+  color: var(--tr-sys-color-text-secondary);
+  box-shadow: 0 10px 26px -12px rgba(15, 23, 42, .28);
+  font-size: .78rem;
+  font-weight: var(--tr-ref-weight-regular);
+  line-height: 1.42;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition: opacity .15s ease, transform .15s ease, visibility 0s .15s;
+}
+.record:hover .tip,
+.record:focus-within .tip,
+.record[data-open='true'] .tip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  transition: opacity .15s ease, transform .15s ease, visibility 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tip { transition: none; }
+}

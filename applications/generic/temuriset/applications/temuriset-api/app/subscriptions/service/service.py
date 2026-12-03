@@ -2,6 +2,7 @@
 
 import hashlib
 import secrets
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 from uuid import UUID
@@ -19,12 +20,20 @@ from app.documents.service.service import public_image
 from app.identity.service.mailbox_service import DisabledMailbox, MailReference, MailUnavailableError, mailbox_for
 from app.identity.service.service import RateLimitedError, hash_address
 from app.platform.service.outbox import enqueue_job
+from app.portfolio.model.schema import (
+    PublicCardListing,
+    PublicInventionCard,
+    PublicInventionCardResponse,
+    PublicInventionSearchItem,
+    PublicInventionSearchResponse,
+)
 from app.portfolio.service.service import (
     PortfolioService,
     digest_candidates,
     public_page_settings,
 )
 from app.portfolio.service.updates import published_updates
+from app.relationships.service.service import RelationshipService
 from app.subscriptions.model.schema import (
     SubscribeRequest,
     SubscribeResponse,
@@ -161,6 +170,41 @@ class SubscriptionService:
         self.settings = get_settings()
         self.repository = SqlAlchemySubscriptionRepository(session)
         self.mailbox = mailbox_for(self.settings)
+
+    async def recent_public_cards(self, *, monthly: bool = False) -> list[PublicInventionCardResponse]:
+        """Read the public homepage selection with its current, disclosed investor totals."""
+        cards = await PortfolioService(self.session).recent_public_pages(monthly=monthly)
+        return await self._with_public_activity(cards, PublicInventionCardResponse)
+
+    async def search_public_cards(self, term: str, page: int) -> PublicInventionSearchResponse:
+        """Enrich the requested catalogue page without changing its ordering or funding consent."""
+        cards, has_more = await PortfolioService(self.session).search_public_pages(term, page)
+        return PublicInventionSearchResponse(
+            items=await self._with_public_activity(cards, PublicInventionSearchItem),
+            has_more=has_more,
+        )
+
+    async def _with_public_activity[T: (PublicInventionCardResponse, PublicInventionSearchItem)](
+        self, cards: Sequence[PublicCardListing], response_model: type[T]
+    ) -> list[T]:
+        relationships = RelationshipService(self.session)
+        ids = [item.id for item in cards]
+        supporters = await relationships.supporting_investor_counts(ids)
+        portfolios = await relationships.portfolio_history(ids)
+        enriched = []
+        for item in cards:
+            partnership_count, manager_name = portfolios.get(item.id, (None, None))
+            fields = item.model_dump()
+            if isinstance(item, PublicInventionCard):
+                fields["portfolio_manager_name"] = manager_name
+            enriched.append(
+                response_model(
+                    **fields,
+                    supporting_investor_count=supporters.get(item.id, 0),
+                    portfolio_partnership_count=partnership_count,
+                )
+            )
+        return enriched
 
     async def _link(self, record: InvestorSubscriptionRecord, purpose: str, lifetime: timedelta) -> str:
         token = secrets.token_urlsafe(32)
@@ -356,13 +400,15 @@ class SubscriptionService:
             await self.session.flush()
         return self._view(record)
 
-    async def _public(self, invention_id: UUID, gate: Literal["digest", "page"] = "digest") -> dict[str, Any] | None:
+    async def _public(
+        self, invention_id: UUID, gate: Literal["digest", "page"] = "digest", *, include_funding: bool = False
+    ) -> dict[str, Any] | None:
         """The public projection of an invention, or None when it must not be shown.
 
         ``digest`` (alerts and digests) needs the investor-alert switch; ``page`` (the signed-out page) needs either
         switch, so publishing the page never puts an invention into investor emails (051).
         """
-        settings = await public_page_settings(self.session, invention_id)
+        settings = await public_page_settings(self.session, invention_id, include_funding=include_funding)
         if settings is None:
             return None
         allowed = settings.investor_digest or (gate == "page" and settings.public_page)
@@ -376,6 +422,7 @@ class SubscriptionService:
         anonymous = party is None or not party.profile_published
         return {
             "id": view.id,
+            "managing_party_id": view.managing_party_id,
             "title": view.title,
             "summary": view.summary,
             "sector": view.sector,
@@ -385,6 +432,9 @@ class SubscriptionService:
             "inventor_name": mail.ANONYMOUS_INVENTOR["id"] if anonymous else party.display_name,
             "anonymous": anonymous,
             "public_page": settings.public_page,
+            "creator_name": settings.creator_name,
+            "institution_name": settings.institution_name,
+            "funding": settings.funding,
             "field_test": settings.public_field_test,
             "photo_version_id": settings.public_photo_version_id,
             "photo": (settings.public_photo_alt, settings.public_photo_width, settings.public_photo_height),
@@ -405,21 +455,34 @@ class SubscriptionService:
         Raises:
             NotFoundError: When it is not published, not included, archived or suspended.
         """
-        found = await self._public(invention_id, gate="page")
+        found = await self._public(invention_id, gate="page", include_funding=True)
         if found is None:
             raise NotFoundError()
         page = found["public_page"]
         alt, width, height = found["photo"]
-        photo = None
-        # The photo and field-test summary belong to the public page; alerts alone show only the brief summary.
-        if page and found["photo_version_id"] is not None and width and height:
-            photo = TeaserPhoto(
-                url=f"/api/v1/teasers/inventions/{invention_id}/photo?v={str(found['photo_version_id'])[:8]}",
-                alt=alt or "",
-                width=width,
-                height=height,
-                orientation=found["orientation"],
+        photo = (
+            TeaserPhoto.from_selection(
+                invention_id, found["photo_version_id"], alt, width, height, found["orientation"]
             )
+            if page
+            else None
+        )
+        portfolio_partnership_count: int | None = None
+        saved_count = 0
+        pitching_investor_count = 0
+        supporting_investor_count = 0
+        if page:
+            from app.portfolio.repository.sqlalchemy.repository import SqlAlchemyPortfolioRepository
+
+            relationships = RelationshipService(self.session)
+            cards = await SqlAlchemyPortfolioRepository(self.session).public_cards_by_ids([invention_id])
+            supporters = await relationships.supporting_investor_counts([invention_id])
+            portfolios = await relationships.portfolio_history([invention_id])
+            card = cards.get(invention_id)
+            portfolio_partnership_count, _ = portfolios.get(invention_id, (None, None))
+            saved_count = card.saved_count if card else 0
+            pitching_investor_count = card.pitching_investor_count if card else 0
+            supporting_investor_count = supporters.get(invention_id, 0)
         return TeaserResponse(
             id=found["id"],
             title=found["title"],
@@ -429,8 +492,16 @@ class SubscriptionService:
             tkt_level=found["tkt_level"],
             keywords=found["keywords"],
             inventor_name=mail.ANONYMOUS_INVENTOR[locale()] if found["anonymous"] else found["inventor_name"],
+            managing_party_id=found["managing_party_id"] if page else None,
             published_at=found["published_at"],
             follow_enabled=page,
+            creator_name=found["creator_name"],
+            institution_name=found["institution_name"],
+            funding=found["funding"],
+            portfolio_partnership_count=portfolio_partnership_count,
+            saved_count=saved_count,
+            pitching_investor_count=pitching_investor_count,
+            supporting_investor_count=supporting_investor_count,
             field_test_summary=found["field_test"] if page else None,
             photo=photo,
             content_locale=found["content_locale"],

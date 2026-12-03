@@ -9,6 +9,7 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, Integer, Numeric, and_, delete, func, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.selectable import ScalarSelect
 
 from app.core import clock
 from app.discovery.repository.sqlalchemy.models import (
@@ -17,6 +18,7 @@ from app.discovery.repository.sqlalchemy.models import (
     SavedItemRecord,
     SearchDocumentRecord,
 )
+from app.identity.repository.sqlalchemy.models import AccountRecord
 
 # Filter name to the JSON list it must be in.
 LIST_FILTERS = {
@@ -26,6 +28,22 @@ LIST_FILTERS = {
     "region": "regions",
     "purpose": "relationship_forms",
 }
+
+
+def verified_invention_save_count(invention_id: ColumnElement[UUID]) -> ScalarSelect[int]:
+    """Count distinct verified individual accounts with a current save for an invention."""
+    return (
+        select(func.count(SavedItemRecord.saved_by_account_id.distinct()))
+        .join(AccountRecord, AccountRecord.id == SavedItemRecord.saved_by_account_id)
+        .where(
+            SavedItemRecord.subject_type == "INVENTION",
+            SavedItemRecord.subject_id == invention_id,
+            AccountRecord.kind == "user",
+            AccountRecord.status == "active",
+            AccountRecord.email_verified_at.is_not(None),
+        )
+        .scalar_subquery()
+    )
 
 
 @dataclass
@@ -276,17 +294,20 @@ class SqlAlchemyDiscoveryRepository:
             or 0
         )
 
-    async def keys_of(self, model: type, party_id: UUID) -> set[tuple[str, UUID]]:
+    async def keys_of(
+        self, model: type, party_id: UUID, *, invention_ids: list[UUID] | None = None
+    ) -> set[tuple[str, UUID]]:
         """Return the subjects a party saved or hid.
 
         Args:
             model (type): ``SavedItemRecord`` or ``RelevanceFeedbackRecord``.
             party_id (UUID): The party.
+            invention_ids (list[UUID] | None): Optional limit to specific inventions.
 
         Returns:
             set[tuple[str, UUID]]: Subject type and id pairs.
         """
-        rows = await self.session.execute(
+        statement = (
             select(model.subject_type, model.subject_id)
             .join(
                 SearchDocumentRecord,
@@ -297,9 +318,20 @@ class SqlAlchemyDiscoveryRepository:
             )
             .where(model.party_id == party_id)  # type: ignore[attr-defined]
         )
+        if invention_ids is not None:
+            statement = statement.where(model.subject_type == "INVENTION", model.subject_id.in_(invention_ids))
+        rows = await self.session.execute(statement)
         return {(subject_type, subject_id) for subject_type, subject_id in rows}
 
-    async def mark(self, model: type, party_id: UUID, subject_type: str, subject_id: UUID) -> None:
+    async def mark(
+        self,
+        model: type,
+        party_id: UUID,
+        subject_type: str,
+        subject_id: UUID,
+        *,
+        saved_by_account_id: UUID | None = None,
+    ) -> None:
         """Save or hide a subject for a party; doing it twice changes nothing.
 
         Args:
@@ -307,10 +339,13 @@ class SqlAlchemyDiscoveryRepository:
             party_id (UUID): The party.
             subject_type (str): Subject type.
             subject_id (UUID): Subject.
+            saved_by_account_id (UUID | None, optional): The account that saved an invention.
         """
         statement = insert(model).values(
             party_id=party_id, subject_type=subject_type, subject_id=subject_id, created_at=clock.now()
         )
+        if saved_by_account_id is not None:
+            statement = statement.values(saved_by_account_id=saved_by_account_id)
         await self.session.execute(statement.on_conflict_do_nothing())
 
     async def unmark(self, model: type, party_id: UUID, subject_type: str, subject_id: UUID) -> bool:

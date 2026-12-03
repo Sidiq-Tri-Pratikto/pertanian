@@ -7,7 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.identity.model.schema import Email
-from app.portfolio.model.schema import Stage
+from app.portfolio.model.schema import PublicProjectFunding, Stage, TeaserPhoto
 
 Keyword = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
 Sector = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
@@ -74,16 +74,6 @@ class SubscriptionResponse(BaseModel):
     )
 
 
-class TeaserPhoto(BaseModel):
-    """The published photo, served without metadata from ``url``, with its size to reserve the space."""
-
-    url: str
-    alt: str
-    width: int
-    height: int
-    orientation: int = 1
-
-
 class TeaserUpdate(BaseModel):
     """A published public update (052)."""
 
@@ -105,6 +95,14 @@ class TeaserResponse(BaseModel):
     tkt_level: int | None = None
     keywords: list[str]
     inventor_name: str
+    managing_party_id: UUID | None = None
+    creator_name: str | None = None
+    institution_name: str | None = None
+    funding: PublicProjectFunding | None = None
+    portfolio_partnership_count: int | None = None
+    saved_count: int = 0
+    pitching_investor_count: int = 0
+    supporting_investor_count: int = 0
     published_at: datetime | None
     follow_enabled: bool = Field(
         default=False, description="Whether the public page is on (051); following arrives in 053."

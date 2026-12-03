@@ -21,7 +21,7 @@ const GROUPS = [
 ] as const;
 
 /** The labelled demo: sign in as a fictional account with no email, or reset every demo record (spec 021). */
-export function DemoPanel({ accounts }: { accounts: DemoAccount[] }) {
+export function DemoPanel({ accounts, returnTo }: { accounts: DemoAccount[]; returnTo?: string | null }) {
   const router = useRouter();
   const locale = useLocale();
   const words = useMessages().demo;
@@ -36,7 +36,7 @@ export function DemoPanel({ accounts }: { accounts: DemoAccount[] }) {
     try {
       await send('POST', '/api/v1/demo/sign-in', { key: account.key });
       rememberLocale(locale);
-      router.push(homeFor(readPersona(account.persona) ?? 'inovator'));
+      router.push(returnTo ?? homeFor(readPersona(account.persona) ?? 'inovator'));
     } catch (error) {
       setFailure(ApiError.from(error).message);
       setBusy(null);
