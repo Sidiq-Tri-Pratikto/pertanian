@@ -41,6 +41,10 @@ class SqlAlchemyIdentityRepository:
         """
         self.session = session
 
+    async def lock_identity(self, key: str) -> None:
+        """Serialize authentication decisions even before an account exists."""
+        await self.session.execute(select(func.pg_advisory_xact_lock(func.hashtextextended("identity:" + key, 0))))
+
     async def find_account_by_email(self, email: str, *, lock: bool = False) -> AccountModel | None:
         """Find an account by normalized email.
 
@@ -208,7 +212,7 @@ class SqlAlchemyIdentityRepository:
         await self.session.execute(
             update(EmailCodeRecord)
             .where(EmailCodeRecord.email == email, EmailCodeRecord.consumed_at.is_(None))
-            .values(consumed_at=now)
+            .values(consumed_at=now, pending_password_hash=None, browser_token_sha256=None)
         )
 
     async def add_session(self, **values: Any) -> None:
@@ -250,6 +254,9 @@ class SqlAlchemyIdentityRepository:
 
     async def remove_sign_in_records(self, account_id: UUID, email: str) -> None:
         """Remove the account's login credentials and previously issued development messages."""
+        await self.session.execute(
+            update(AccountRecord).where(AccountRecord.id == account_id).values(password_hash=None)
+        )
         await self.session.execute(delete(SessionRecord).where(SessionRecord.account_id == account_id))
         await self.session.execute(delete(EmailCodeRecord).where(EmailCodeRecord.email == email))
         await self.session.execute(delete(MailboxMessageRecord).where(MailboxMessageRecord.to_email == email))

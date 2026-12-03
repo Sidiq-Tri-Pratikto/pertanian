@@ -1,0 +1,152 @@
+.page {
+  min-height: 100vh;
+  background: var(--tr-sys-color-canvas);
+}
+.main {
+  width: min(100%, 68rem);
+  margin-inline: auto;
+  padding: clamp(1rem, 5vw, 4rem) var(--tr-sys-layout-gutter);
+}
+.spread {
+  display: grid;
+  min-width: 0;
+  background: var(--tr-sys-color-surface);
+  border: 1px solid var(--tr-sys-color-border-decorative);
+  border-radius: var(--tr-ref-radius-12);
+}
+.photo {
+  display: flex;
+  align-items: flex-end;
+  padding: 1rem;
+  min-height: clamp(7.5rem, 32vw, 11rem);
+  border-radius: var(--tr-ref-radius-12) var(--tr-ref-radius-12) 0 0;
+  background: var(--tr-sys-color-selected-surface) url('/homepage-workbench.webp') center 45% / cover no-repeat;
+}
+.explore {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 2.75rem;
+  padding: .45rem .8rem;
+  border-radius: var(--tr-ref-radius-8);
+  background: var(--tr-sys-color-surface);
+  color: var(--tr-sys-color-link);
+  font-weight: var(--tr-ref-weight-semibold);
+  text-decoration: none;
+}
+.explore:hover { text-decoration: underline; }
+.content {
+  display: grid;
+  align-content: center;
+  gap: 1.2rem;
+  min-width: 0;
+  padding: clamp(1.1rem, 4vw, 3.5rem);
+  overflow-wrap: anywhere;
+}
+.heading h1 {
+  font-size: clamp(1.9rem, 3.5vw, 2.85rem);
+  letter-spacing: -.045em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.heading p {
+  margin-top: .6rem;
+  color: var(--tr-sys-color-text-secondary);
+  line-height: 1.5;
+}
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  color: var(--tr-sys-color-text-secondary);
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  font-size: .85rem;
+}
+.steps li + li::before {
+  content: '';
+  width: 1.35rem;
+  border-top: 1px solid var(--tr-sys-color-border-control);
+  margin-inline-end: .2rem;
+}
+.stepIcon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--tr-sys-color-surface-subtle);
+}
+.steps [aria-current] {
+  color: var(--tr-sys-color-link);
+  font-weight: var(--tr-ref-weight-semibold);
+}
+.steps [aria-current] .stepIcon {
+  background: var(--tr-sys-color-action-primary-background);
+  color: var(--tr-sys-color-action-primary-foreground);
+}
+.form {
+  display: grid;
+  gap: 1.1rem;
+}
+.form :global(.tr-input) { min-height: 2.9rem; }
+.form input[autocomplete='one-time-code'] {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.35rem;
+  letter-spacing: .32em;
+}
+.form :global(.tr-btn--primary) {
+  width: 100%;
+  min-height: 2.95rem;
+  justify-content: center;
+}
+.links {
+  display: grid;
+  gap: .65rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--tr-sys-color-border-decorative);
+  font-size: .94rem;
+  color: var(--tr-sys-color-text-secondary);
+}
+.recovery { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1.35rem; }
+.recovery :is(a, button) { min-height: 2.75rem; display: inline-flex; align-items: center; }
+.resend { gap: .4rem; font: inherit; border: 0; background: transparent; cursor: pointer; padding: 0; }
+@media (min-width: 48rem) {
+  .spread { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); }
+  .photo {
+    min-height: 31rem;
+    padding: 1.5rem;
+    border-radius: var(--tr-ref-radius-12) 0 0 var(--tr-ref-radius-12);
+    background-position: 51% center;
+  }
+}
+
+.mailLink { display: inline-flex; align-items: center; gap: .4rem; }
+.mailLink { min-height: 2.75rem; }
+.mailLink :global(.tr-icon) { margin: 0; }
+.recipient { display: flex; align-items: center; gap: .5rem; }
+.recipient strong { min-width: 0; color: var(--tr-sys-color-text-primary); }
+.editEmail {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  vertical-align: middle;
+  color: var(--tr-sys-color-link);
+  background: var(--tr-sys-color-selected-surface);
+  border-radius: var(--tr-ref-radius-8);
+}
+.editEmail:focus-visible, .editEmail:hover { background: var(--tr-sys-color-surface-subtle); }
+.form :global(.tr-choices) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; }
+.form :global(.tr-choice) { padding: .7rem; }
+.profilePrompt { padding: .65rem var(--tr-sys-layout-gutter); display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .45rem 1rem; background: var(--tr-sys-color-selected-surface); }
+.profilePrompt button { border: 0; background: transparent; cursor: pointer; font: inherit; }

@@ -1267,6 +1267,21 @@
             "title": "Locale",
             "type": "string"
           },
+          "password": {
+            "anyOf": [
+              {
+                "format": "password",
+                "maxLength": 128,
+                "minLength": 12,
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          },
           "persona": {
             "default": "inovator",
             "enum": [
@@ -1283,6 +1298,11 @@
             ],
             "title": "Purpose",
             "type": "string"
+          },
+          "resend": {
+            "default": false,
+            "title": "Resend",
+            "type": "boolean"
           },
           "time_zone": {
             "default": "Asia/Jakarta",
@@ -12868,7 +12888,7 @@
   "paths": {
     "/api/v1/auth/code": {
       "post": {
-        "description": "Email a six-digit code. The answer is the same whether or not the email has an account.\n\nArgs:\n    body (CodeRequest): Email, purpose and, for sign-up, the profile.\n    request (Request): The request.\n    session (SessionDep): Database session.\n\nReturns:\n    CodeSentResponse: Always ``{\"sent\": true}``.",
+        "description": "Email a six-digit code. The answer is the same whether or not the email has an account.\n\nArgs:\n    body (CodeRequest): Email, purpose and, for sign-up, the profile.\n    request (Request): The request.\n    response (Response): Carries the browser-binding cookie for password sign-ups.\n    session (SessionDep): Database session.\n\nReturns:\n    CodeSentResponse: Always ``{\"sent\": true}``.",
         "operationId": "request_code_api_v1_auth_code_post",
         "requestBody": {
           "content": {
@@ -12945,7 +12965,7 @@
     },
     "/api/v1/auth/verify": {
       "post": {
-        "description": "Check the code, start a session cookie and return the account.\n\nArgs:\n    body (VerifyRequest): Email and code.\n    response (Response): Carries the session cookie.\n    session (SessionDep): Database session.\n\nReturns:\n    MeResponse: The signed-in account.",
+        "description": "Check the code, start a session cookie and return the account.\n\nArgs:\n    body (VerifyRequest): Email and code.\n    request (Request): The request carrying any signup browser-binding cookie.\n    response (Response): Carries the session cookie.\n    session (SessionDep): Database session.\n\nReturns:\n    MeResponse: The signed-in account.",
         "operationId": "verify_api_v1_auth_verify_post",
         "requestBody": {
           "content": {

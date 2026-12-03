@@ -1,6 +1,6 @@
 # 065 · Registration
 
-**Status**: Draft for implementation
+**Status**: Built, awaiting review
 
 **Depends on**: 006, 007, 008, 035, 047, 050
 

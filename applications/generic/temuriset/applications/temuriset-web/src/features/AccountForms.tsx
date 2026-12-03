@@ -76,7 +76,7 @@ export function AccountForm({ me, emailNotificationsAvailable = false }: { me: M
 
   function save(event: FormEvent) {
     event.preventDefault();
-    if (!name.trim()) return submission.invalid('akun-nama', t('Isi nama tampilan.'));
+    if (!name.trim()) return submission.invalid('akun-nama', t('Masukkan nama Anda.'));
     return submission.run(async () => {
       const saved = await send<Me>('PATCH', '/api/v1/me', {
         display_name: name.trim(),
@@ -102,7 +102,7 @@ export function AccountForm({ me, emailNotificationsAvailable = false }: { me: M
   return (
     <form onSubmit={save} noValidate className="tr-stack">
       {submission.feedback('akun')}
-      <TextField id="akun-nama" label={t('Nama tampilan')} value={name} onChange={setName} error={submission.fieldError('akun-nama')} required />
+      <TextField id="akun-nama" label={t('Nama')} value={name} onChange={setName} error={submission.fieldError('akun-nama')} autoComplete="name" maxLength={80} required />
       <Select id="akun-tampilan" label={t('Menu yang ditampilkan')} hint={t('Mengubah tampilan tidak mengubah data atau hak akses.')} value={persona} onChange={setPersona} options={PERSONAS} emptyLabel={null} />
       <Select id="akun-bahasa" label={t('Bahasa')} value={locale} onChange={setLocale} options={LOCALES} emptyLabel={null} />
       <Select id="akun-zona" label={t('Zona waktu')} value={timeZone} onChange={setTimeZone} options={zones} emptyLabel={null} />

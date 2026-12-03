@@ -50,37 +50,40 @@ describe('sign-up (S01)', () => {
     const user = userEvent.setup();
     render(<StartView persona={null} mode="sign_up" returnTo={null} />);
 
-    await user.click(screen.getByRole('button', { name: 'Kirim kode' }));
+    await user.click(screen.getByRole('button', { name: 'Daftar' }));
 
     const summary = screen.getByRole('group', { name: 'Masih ada yang perlu diperbaiki' });
     expect(summary).toHaveFocus();
-    expect(summary).toHaveTextContent('Pilih cara Anda memakai TemuRiset.');
-    expect(summary).toHaveTextContent('Isi nama tampilan.');
+    expect(summary).toHaveTextContent('Pilih Inovator atau Investor.');
+    expect(summary).toHaveTextContent('Masukkan nama Anda.');
     expect(summary).toHaveTextContent('Isi email dengan format nama@contoh.com.');
+    expect(summary).toHaveTextContent('Masukkan kata sandi Anda.');
     expect(screen.getByRole('textbox', { name: /Email/ })).toHaveAttribute('aria-invalid', 'true');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('sends the code request with the profile and opens the code screen, keeping the email out of the address', async () => {
+  it('sends the code request with the password and profile and opens the code screen, keeping secrets out of storage', async () => {
     const user = userEvent.setup();
     replies = [{ status: 202, body: { sent: true } }];
     render(<StartView persona="inovator" mode="sign_up" returnTo="/settings" />);
 
-    await user.type(screen.getByRole('textbox', { name: /Nama tampilan/ }), 'Rani');
+    await user.type(screen.getByRole('textbox', { name: /Nama/ }), 'Rani');
     await user.type(screen.getByRole('textbox', { name: /Email/ }), 'rani@example.com');
-    await user.selectOptions(screen.getByRole('combobox', { name: /Zona waktu/ }), 'Asia/Makassar');
-    await user.click(screen.getByRole('button', { name: 'Kirim kode' }));
+    await user.type(screen.getByLabelText(/Kata sandi/), 'sandi-panjang-12');
+    await user.click(screen.getByRole('button', { name: 'Daftar' }));
 
     await waitFor(() => expect(router.push).toHaveBeenCalledWith('/start/kode'));
-    expect(sent().body).toEqual({
+    expect(sent().body).toMatchObject({
       email: 'rani@example.com',
       purpose: 'sign_up',
+      password: 'sandi-panjang-12',
       display_name: 'Rani',
       locale: 'id',
-      time_zone: 'Asia/Makassar',
       persona: 'inovator',
     });
-    expect(JSON.parse(sessionStorage.getItem('tr_masuk') ?? '{}')).toMatchObject({ email: 'rani@example.com', returnTo: '/settings' });
+    const stored = sessionStorage.getItem('tr_masuk') ?? '{}';
+    expect(stored).not.toContain('sandi-panjang-12');
+    expect(JSON.parse(stored)).toMatchObject({ email: 'rani@example.com', returnTo: '/settings' });
   });
 
   it('explains a rate limit with the wait and keeps what was typed', async () => {
@@ -223,12 +226,12 @@ describe('account and organizations (S18)', () => {
     replies = [{ status: 409, body: failure('STALE_VERSION', 'Data ini sudah diubah sejak Anda membukanya.', { current_version: 2 }) }];
     render(<AccountForm me={makeMe()} />);
 
-    await user.clear(screen.getByRole('textbox', { name: /Nama tampilan/ }));
-    await user.type(screen.getByRole('textbox', { name: /Nama tampilan/ }), 'Rani S.');
+    await user.clear(screen.getByRole('textbox', { name: /Nama/ }));
+    await user.type(screen.getByRole('textbox', { name: /Nama/ }), 'Rani S.');
     await user.click(screen.getByRole('button', { name: 'Simpan akun' }));
 
     expect(await screen.findByText('Data ini sudah diubah sejak Anda membukanya.')).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: /Nama tampilan/ })).toHaveValue('Rani S.');
+    expect(screen.getByRole('textbox', { name: /Nama/ })).toHaveValue('Rani S.');
   });
 
   it('creates an organization with an idempotency key, reused when the same request is retried', async () => {

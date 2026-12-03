@@ -20,6 +20,7 @@ export interface paths {
          *     Args:
          *         body (CodeRequest): Email, purpose and, for sign-up, the profile.
          *         request (Request): The request.
+         *         response (Response): Carries the browser-binding cookie for password sign-ups.
          *         session (SessionDep): Database session.
          *
          *     Returns:
@@ -72,6 +73,7 @@ export interface paths {
          *
          *     Args:
          *         body (VerifyRequest): Email and code.
+         *         request (Request): The request carrying any signup browser-binding cookie.
          *         response (Response): Carries the session cookie.
          *         session (SessionDep): Database session.
          *
@@ -4848,6 +4850,8 @@ export interface components {
              * @enum {string}
              */
             locale?: "id" | "en";
+            /** Password */
+            password?: string | null;
             /**
              * Persona
              * @default inovator
@@ -4859,6 +4863,11 @@ export interface components {
              * @enum {string}
              */
             purpose: "sign_up" | "sign_in";
+            /**
+             * Resend
+             * @default false
+             */
+            resend?: boolean;
             /**
              * Time Zone
              * @default Asia/Jakarta

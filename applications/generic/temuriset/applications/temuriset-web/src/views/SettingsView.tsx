@@ -57,7 +57,7 @@ export function SettingsView({ me, capabilities, members, invitations, joined, c
         </h2>
         <SummaryList
           rows={[
-            { id: 'akun-nama', label: t('Nama tampilan'), value: me.account.display_name },
+            { id: 'akun-nama', label: t('Nama'), value: me.account.display_name },
             { id: 'akun-email', label: t('Email'), value: t('{email} · Email terverifikasi', { email: me.account.email }) },
             { id: 'akun-tampilan', label: t('Menu yang ditampilkan'), value: t(PERSONA_LABEL[persona]) },
             { id: 'akun-bahasa', label: t('Bahasa'), value: t(LOCALES.find((locale) => locale.value === me.account.locale)?.label ?? me.account.locale) },
