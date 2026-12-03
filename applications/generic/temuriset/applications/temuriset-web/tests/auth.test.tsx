@@ -89,7 +89,7 @@ describe('sign-up (S01)', () => {
   it('explains a rate limit with the wait and keeps what was typed', async () => {
     const user = userEvent.setup();
     replies = [{ status: 429, body: failure('RATE_LIMITED', 'Terlalu banyak permintaan kode. Tunggu sebentar lalu coba lagi.', {}, { retryable: true, retry_after_seconds: 600 }) }];
-    render(<StartView persona={null} mode="sign_in" returnTo={null} />);
+    render(<StartView persona={null} mode="sign_in" returnTo={null} emailCode />);
 
     await user.type(screen.getByRole('textbox', { name: /Email/ }), 'rani@example.com');
     await user.click(screen.getByRole('button', { name: 'Kirim kode' }));
@@ -97,6 +97,33 @@ describe('sign-up (S01)', () => {
     expect(await screen.findByText(/Coba lagi dalam 10 menit\./)).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: /Email/ })).toHaveValue('rani@example.com');
     expect(sent().body).toMatchObject({ email: 'rani@example.com', purpose: 'sign_in' });
+  });
+
+  it('uses password sign-in and restores the original card without storing credentials', async () => {
+    const user = userEvent.setup();
+    replies = [{ status: 200, body: makeMe({ persona: 'mitra' }) }];
+    render(<StartView persona={null} mode="sign_in" returnTo="/cari#inovasi-1" />);
+    await user.type(screen.getByLabelText(/Email/), 'rani@example.com');
+    await user.type(screen.getByLabelText(/Kata sandi/), 'Contoh-untuk-form');
+    await user.click(screen.getByRole('button', { name: 'Masuk' }));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/cari#inovasi-1'));
+    expect(sent()).toMatchObject({ path: '/api/v1/auth/password', body: { email: 'rani@example.com', password: 'Contoh-untuk-form' } });
+    expect(sessionStorage.getItem('tr_masuk')).toBeNull();
+  });
+
+  it('preserves the email after an invalid password attempt and offers switching to email code', async () => {
+    const user = userEvent.setup();
+    replies = [{ status: 401, body: failure('INVALID_CREDENTIALS', 'Email atau kata sandi salah.') }];
+    render(<StartView persona={null} mode="sign_in" returnTo="/cari?q=air#inovasi-1" />);
+    await user.type(screen.getByLabelText(/Email/), 'rani@example.com');
+    await user.type(screen.getByLabelText(/Kata sandi/), 'salah-banget');
+    await user.click(screen.getByRole('button', { name: 'Masuk' }));
+    expect(await screen.findByText('Email atau kata sandi salah.')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Email/)).toHaveValue('rani@example.com');
+    expect(screen.getByRole('link', { name: 'Masuk dengan kode email' })).toHaveAttribute(
+      'href',
+      '/start?masuk=1&kembali=%2Fcari%3Fq%3Dair%23inovasi-1&metode=kode',
+    );
   });
 });
 

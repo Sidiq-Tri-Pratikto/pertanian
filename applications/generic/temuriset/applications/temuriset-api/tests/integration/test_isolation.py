@@ -23,6 +23,7 @@ NOT_DATA_ROUTES = {
     ("GET", "/api/v1/capabilities"),
     ("POST", "/api/v1/auth/code"),
     ("POST", "/api/v1/auth/verify"),
+    ("POST", "/api/v1/auth/password"),  # Browser authentication is covered in identity/test_passwords.py.
     ("POST", "/api/v1/auth/sign-out"),
     ("GET", "/api/v1/me"),
     ("PATCH", "/api/v1/me"),

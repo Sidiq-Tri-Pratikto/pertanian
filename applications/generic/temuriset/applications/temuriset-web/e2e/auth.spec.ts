@@ -55,6 +55,9 @@ test('a signed-out visit returns to the page after sign-in', async ({ page }) =>
   await page.goto('/settings');
   await expect(page).toHaveURL(/\/start\?kembali=%2Fsettings$/);
   await page.getByRole('link', { name: 'Masuk' }).click();
+  await expect(page).toHaveURL(/masuk=1/);
+  await page.getByRole('link', { name: 'Masuk dengan kode email' }).click();
+  await expect(page).toHaveURL(/metode=kode/);
   await page.getByRole('textbox', { name: /Email/ }).fill(email);
   await page.getByRole('button', { name: 'Kirim kode' }).click();
   await expect(page).toHaveURL(/\/start\/kode$/);

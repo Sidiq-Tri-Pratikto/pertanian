@@ -58,6 +58,13 @@ class CodeRequest(BaseModel):
         return self
 
 
+class PasswordLoginRequest(BaseModel):
+    """Sign in using the password chosen for a verified email."""
+
+    email: Email
+    password: Annotated[Password, Field(min_length=1, max_length=128)]
+
+
 class CodeSentResponse(BaseModel):
     """Always the same answer, so it never reveals whether an account exists."""
 

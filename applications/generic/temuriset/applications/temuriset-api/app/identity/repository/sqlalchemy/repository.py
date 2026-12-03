@@ -13,6 +13,7 @@ from app.identity.repository.sqlalchemy.models import (
     AccountRecord,
     EmailCodeRecord,
     MailboxMessageRecord,
+    PasswordLoginAttemptRecord,
     SessionRecord,
 )
 
@@ -44,6 +45,23 @@ class SqlAlchemyIdentityRepository:
     async def lock_identity(self, key: str) -> None:
         """Serialize authentication decisions even before an account exists."""
         await self.session.execute(select(func.pg_advisory_xact_lock(func.hashtextextended("identity:" + key, 0))))
+
+    async def password_limit(self, email: str, address: str, since: datetime) -> bool:
+        """Serialize rate checks for both scopes and prune expired attempt metadata."""
+        await self.lock_identity("pw-address:" + address)
+        await self.lock_identity("pw-email:" + email)
+        attempt = PasswordLoginAttemptRecord
+        await self.session.execute(delete(attempt).where(attempt.created_at <= since))
+        for condition, limit in ((attempt.email_sha256 == email, 5), (attempt.address_sha256 == address, 20)):
+            count = await self.session.scalar(select(func.count()).select_from(attempt).where(condition))
+            if count is not None and count >= limit:
+                return True
+        return False
+
+    async def record_password_failure(self, email: str, address: str) -> None:
+        """Store a failed attempt against both scopes."""
+        self.session.add(PasswordLoginAttemptRecord(email_sha256=email, address_sha256=address))
+        await self.session.flush()
 
     async def find_account_by_email(self, email: str, *, lock: bool = False) -> AccountModel | None:
         """Find an account by normalized email.

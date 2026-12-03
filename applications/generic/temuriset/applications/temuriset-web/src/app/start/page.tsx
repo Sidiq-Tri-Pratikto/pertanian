@@ -15,19 +15,21 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: messagesFor(await serverLocale()).meta.start };
 }
 
-type Props = { searchParams: Promise<{ masuk?: string; kembali?: string; ubah?: string }> };
+type Props = { searchParams: Promise<{ masuk?: string; kembali?: string; ubah?: string; metode?: string }> };
 
 export default async function StartPage({ searchParams }: Props) {
-  const { masuk, kembali, ubah } = await searchParams;
+  const { masuk, kembali, ubah, metode } = await searchParams;
   const mode = masuk ? 'sign_in' : 'sign_up';
   const editEmail = ubah === '1';
+  const emailCode = mode === 'sign_in' && (metode === 'kode' || editEmail);
   const returnTo = safeReturn(kembali);
   const me = await getMe();
   if (me) redirect(returnTo ?? homeFor(personaOf(me)));
   const demo = await demoAccounts();
   return (
     <StartView
-      key={startPath(mode, returnTo, editEmail)}
+      key={startPath(mode, returnTo, editEmail, emailCode)}
+      emailCode={emailCode}
       persona={await seededPersona()}
       mode={mode}
       returnTo={returnTo}
